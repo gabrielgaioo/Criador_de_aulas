@@ -28,11 +28,47 @@ function wrapLines(text: string, maxChars: number, maxLines: number): string[] {
 }
 
 const PALETTES = [
-  { bg1: "#1e1b4b", bg2: "#312e81", accent: "#818cf8", badge: "#4f46e5" },
-  { bg1: "#064e3b", bg2: "#065f46", accent: "#34d399", badge: "#059669" },
-  { bg1: "#4c0519", bg2: "#881337", accent: "#fb7185", badge: "#e11d48" },
-  { bg1: "#451a03", bg2: "#78350f", accent: "#fbbf24", badge: "#d97706" },
-];
+  {
+    bg1: "#12151f",
+    bg2: "#1b2136",
+    ink: "#f4f5f7",
+    sub: "#a5b4fc",
+    accent: "#818cf8",
+    shape: "#4f46e5",
+    badgeBg: "#252b45",
+    badgeText: "#c7d2fe",
+  },
+  {
+    bg1: "#0f1916",
+    bg2: "#142923",
+    ink: "#f4f5f7",
+    sub: "#a7f3d0",
+    accent: "#34d399",
+    shape: "#059669",
+    badgeBg: "#17332b",
+    badgeText: "#a7f3d0",
+  },
+  {
+    bg1: "#1b1610",
+    bg2: "#2b2114",
+    ink: "#f4f5f7",
+    sub: "#fde68a",
+    accent: "#fbbf24",
+    shape: "#d97706",
+    badgeBg: "#362916",
+    badgeText: "#fde68a",
+  },
+  {
+    bg1: "#1c1216",
+    bg2: "#2d1820",
+    ink: "#f4f5f7",
+    sub: "#fecdd3",
+    accent: "#fb7185",
+    shape: "#e11d48",
+    badgeBg: "#3a1d28",
+    badgeText: "#fecdd3",
+  },
+] as const;
 
 export function buildThematicSvgDataUrl(
   titulo: string,
@@ -41,41 +77,44 @@ export function buildThematicSvgDataUrl(
   index: number
 ): string {
   const palette = PALETTES[index % PALETTES.length];
-  const titleLines = wrapLines(titulo, 30, 2);
+  const titleLines = wrapLines(titulo, 28, 2);
   const subLines = wrapLines(subtitulo, 44, 3);
 
   const titleSvg = titleLines
     .map(
       (line, i) =>
-        `<text x="48" y="${170 + i * 38}" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="700">${escapeXml(line)}</text>`
+        `<text x="52" y="${178 + i * 40}" fill="${palette.ink}" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.5">${escapeXml(line)}</text>`
     )
     .join("");
 
-  const subStartY = 170 + titleLines.length * 38 + 16;
+  const subStartY = 178 + titleLines.length * 40 + 18;
   const subSvg = subLines
     .map(
       (line, i) =>
-        `<text x="48" y="${subStartY + i * 24}" fill="#e2e8f0" font-family="system-ui, -apple-system, sans-serif" font-size="16" opacity="0.9">${escapeXml(line)}</text>`
+        `<text x="52" y="${subStartY + i * 25}" fill="${palette.sub}" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="500" opacity="0.88">${escapeXml(line)}</text>`
     )
     .join("");
 
+  const badgeWidth = Math.min(280, Math.max(150, tag.length * 10 + 44));
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
   <defs>
-    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="${palette.bg1}" />
       <stop offset="100%" stop-color="${palette.bg2}" />
     </linearGradient>
   </defs>
-  <rect width="800" height="450" rx="24" fill="url(#g)" />
-  <circle cx="680" cy="95" r="140" fill="${palette.accent}" opacity="0.14" />
-  <circle cx="720" cy="360" r="100" fill="${palette.accent}" opacity="0.1" />
-  <path d="M560 360 Q640 240 760 280" stroke="${palette.accent}" stroke-width="3" fill="none" opacity="0.4" />
-  <rect x="48" y="48" width="210" height="34" rx="17" fill="${palette.badge}" />
-  <text x="153" y="70" text-anchor="middle" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">${escapeXml(tag.toUpperCase())}</text>
+  <rect width="800" height="450" fill="url(#bg)" />
+  <circle cx="695" cy="92" r="155" fill="${palette.shape}" opacity="0.16" />
+  <circle cx="725" cy="365" r="115" fill="${palette.shape}" opacity="0.12" />
+  <rect x="570" y="135" width="165" height="165" rx="28" fill="none" stroke="${palette.accent}" stroke-width="1.5" opacity="0.22" transform="rotate(12 652 217)" />
+  <circle cx="652" cy="217" r="46" fill="none" stroke="${palette.accent}" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.3" />
+  <rect x="52" y="48" width="${badgeWidth}" height="34" rx="17" fill="${palette.badgeBg}" />
+  <text x="${52 + badgeWidth / 2}" y="70" text-anchor="middle" fill="${palette.badgeText}" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" letter-spacing="0.8">${escapeXml(tag.toUpperCase())}</text>
   ${titleSvg}
   ${subSvg}
-  <line x1="48" y1="382" x2="752" y2="382" stroke="${palette.accent}" stroke-opacity="0.25" stroke-width="1.5" />
-  <text x="48" y="410" fill="${palette.accent}" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">ENEM IA · Referência Visual de Repertório</text>
+  <line x1="52" y1="384" x2="748" y2="384" stroke="${palette.accent}" stroke-opacity="0.18" stroke-width="1.5" />
+  <text x="52" y="414" fill="${palette.accent}" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600">Aula prof isa · Referência Visual</text>
 </svg>`;
 
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;

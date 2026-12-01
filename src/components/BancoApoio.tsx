@@ -1,100 +1,138 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
-import { Check, Compass, Copy, Image as ImageIcon, Sparkles, Tags } from "lucide-react";
-import { Conceito, ImagemSugestao, PalavraChave } from "@/types/enem";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Maximize2,
+  Pin,
+  X,
+} from "lucide-react";
+import type {
+  EnemPlanoRedacao,
+  ImagemSugestao,
+  NoteTag,
+  Repertorio,
+  RepertorioSecao,
+} from "@/types/enem";
 
-export function PalavrasEConceitosSection({
-  palavrasChave,
-  conceitos,
+export function RepertoriosHub({
+  plano,
+  onPinNote,
 }: {
-  palavrasChave: PalavraChave[];
-  conceitos: Conceito[];
+  plano: EnemPlanoRedacao;
+  onPinNote?: (titulo: string, conteudo: string, tag: NoteTag) => void;
 }) {
-  const badgeColor: Record<PalavraChave["categoria"], string> = {
-    "Eixo Temático": "bg-indigo-500/20 text-indigo-300 border-indigo-500/30",
-    Causa: "bg-amber-500/20 text-amber-300 border-amber-500/30",
-    Consequência: "bg-rose-500/20 text-rose-300 border-rose-500/30",
-    Ação: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+  const [filterSecao, setFilterSecao] = useState<RepertorioSecao | "Todos">("Todos");
+  const [pinnedKey, setPinnedKey] = useState<string | null>(null);
+
+  const allRepertorios: Repertorio[] = [
+    plano.estruturaEnem.introducao.repertorioAbertura,
+    ...plano.estruturaEnem.d1.repertorios,
+    ...plano.estruturaEnem.d2.repertorios,
+  ];
+
+  const visible =
+    filterSecao === "Todos"
+      ? allRepertorios
+      : allRepertorios.filter((r) => r.indicadoPara === filterSecao);
+
+  const secaoText: Record<RepertorioSecao, string> = {
+    Introdução: "text-sky-300",
+    D1: "text-emerald-300",
+    D2: "text-amber-300",
   };
 
   return (
-    <div className="space-y-6">
-      {/* Palavras-chave */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-        <div className="mb-4 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
-            <Tags className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-white">Palavras-chave Estratégicas</h2>
-            <p className="text-xs text-slate-400">
-              Termos de alta precisão vocabular para evitar repetições e demonstrar domínio do tema
-            </p>
-          </div>
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {palavrasChave.map((item, idx) => (
-            <div
-              key={idx}
-              className="rounded-xl border border-slate-800 bg-slate-950/70 p-4"
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {(["Todos", "Introdução", "D1", "D2"] as const).map((sec) => (
+            <button
+              key={sec}
+              type="button"
+              onClick={() => setFilterSecao(sec)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                filterSecao === sec
+                  ? "bg-zinc-100 text-zinc-950"
+                  : "border border-[#232834] bg-[#151922] text-zinc-400 hover:text-zinc-200"
+              }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-white">{item.termo}</span>
-                <span
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeColor[item.categoria]}`}
-                >
-                  {item.categoria}
-                </span>
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">{item.comoUsar}</p>
-            </div>
+              {sec}
+            </button>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* Conceitos */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-        <div className="mb-4 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300">
-            <Compass className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-white">Conceitos-chave das Ciências Humanas</h2>
-            <p className="text-xs text-slate-400">
-              Base teórica para aprofundar a argumentação no D1 e no D2
-            </p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          {conceitos.map((c, idx) => (
-            <div
-              key={idx}
-              className="rounded-xl border border-slate-800 bg-slate-950/70 p-4"
+      <div className="grid gap-3.5 md:grid-cols-2">
+        {visible.map((rep, idx) => {
+          const key = `${rep.titulo}-${idx}`;
+          const isPinned = pinnedKey === key;
+          return (
+            <article
+              key={key}
+              className="flex flex-col justify-between rounded-2xl border border-[#222733] bg-[#151922] p-4"
             >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-bold text-white">{c.nome}</h3>
-                <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
-                  {c.area}
-                </span>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className={`font-semibold ${secaoText[rep.indicadoPara]}`}>
+                      {rep.indicadoPara}
+                    </span>
+                    <span className="text-zinc-500">· {rep.tipo}</span>
+                    {rep.precisaVerificacao && (
+                      <span className="inline-flex items-center gap-1 text-amber-300">
+                        <AlertTriangle className="h-3 w-3" />
+                        Verificar
+                      </span>
+                    )}
+                  </div>
+
+                  {onPinNote && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onPinNote(
+                          `${rep.titulo} (${rep.indicadoPara})`,
+                          `Fonte: ${rep.autorOuFonte}\n${rep.resumo}\nComo conectar: ${rep.comoConectar}`,
+                          "Repertório"
+                        );
+                        setPinnedKey(key);
+                        setTimeout(() => setPinnedKey(null), 1400);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-zinc-100"
+                    >
+                      {isPinned ? (
+                        <Check className="h-3 w-3 text-emerald-400" />
+                      ) : (
+                        <Pin className="h-3 w-3" />
+                      )}
+                      {isPinned ? "Fixado" : "Fixar"}
+                    </button>
+                  )}
+                </div>
+
+                <h3 className="mt-2.5 text-sm font-semibold text-zinc-100">{rep.titulo}</h3>
+                <p className="text-[11px] text-zinc-500">{rep.autorOuFonte}</p>
+                <p className="mt-2 text-xs leading-relaxed text-zinc-400">{rep.resumo}</p>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">{c.definicao}</p>
-              <div className="mt-3 rounded-lg border border-sky-500/20 bg-sky-950/20 p-2.5">
-                <p className="text-[10px] font-bold uppercase text-sky-300">Aplicação no tema</p>
-                <p className="mt-1 text-xs text-slate-200">{c.aplicacaoNoTema}</p>
+
+              <div className="mt-3.5 border-t border-[#222733] pt-3">
+                <p className="text-[11px] leading-relaxed text-zinc-300">{rep.comoConectar}</p>
               </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
 export function ImagensSection({ imagens }: { imagens: ImagemSugestao[] }) {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [previewImg, setPreviewImg] = useState<ImagemSugestao | null>(null);
 
   const copyPrompt = async (prompt: string, idx: number) => {
     await navigator.clipboard.writeText(prompt);
@@ -103,53 +141,46 @@ export function ImagensSection({ imagens }: { imagens: ImagemSugestao[] }) {
   };
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <div className="mb-5 flex items-center gap-2.5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-500/20 text-rose-300">
-          <ImageIcon className="h-5 w-5" />
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold text-white">Imagens &amp; Referências Visuais</h2>
-          <p className="text-xs text-slate-400">
-            Apoio visual para memorizar o recorte temático, os repertórios e a proposta de intervenção
-          </p>
-        </div>
-      </div>
-
-      <div className="grid gap-5 md:grid-cols-2">
+    <>
+      <section className="grid gap-4 md:grid-cols-2">
         {imagens.map((img, idx) => (
-          <div
+          <article
             key={idx}
-            className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/80"
+            className="overflow-hidden rounded-2xl border border-[#222733] bg-[#151922]"
           >
-            <div className="relative aspect-video w-full overflow-hidden bg-slate-900">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+            <div className="group relative aspect-video w-full overflow-hidden bg-[#0F1218]">
+              <Image
                 src={img.imageUrl}
                 alt={img.titulo}
-                className="h-full w-full object-cover"
+                width={800}
+                height={450}
+                unoptimized
+                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
               />
-              <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-semibold text-slate-200 backdrop-blur">
-                <Sparkles className="h-3 w-3 text-indigo-400" />
-                {img.isAiGenerated ? "Imagem IA" : "Card Visual"}
-              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewImg(img)}
+                aria-label={`Ampliar ${img.titulo}`}
+                className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-zinc-200 backdrop-blur transition hover:bg-black/80 hover:text-white"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
             </div>
 
             <div className="p-4">
-              <h3 className="font-bold text-white">{img.titulo}</h3>
-              <p className="mt-1 text-xs text-slate-400">{img.legenda}</p>
-              <p className="mt-2.5 text-xs leading-relaxed text-slate-200">
+              <h3 className="text-sm font-semibold text-zinc-100">{img.titulo}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-400">
                 {img.relacaoComTema}
               </p>
 
-              <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-2">
-                <p className="truncate text-[11px] text-slate-400" title={img.promptVisual}>
-                  Prompt: {img.promptVisual}
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#232834] bg-[#101319] px-3 py-1.5">
+                <p className="truncate text-[11px] text-zinc-500" title={img.promptVisual}>
+                  {img.promptVisual}
                 </p>
                 <button
                   type="button"
                   onClick={() => copyPrompt(img.promptVisual, idx)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-zinc-300 hover:bg-[#1B202B] hover:text-white"
                 >
                   {copiedIdx === idx ? (
                     <Check className="h-3 w-3 text-emerald-400" />
@@ -160,9 +191,49 @@ export function ImagensSection({ imagens }: { imagens: ImagemSugestao[] }) {
                 </button>
               </div>
             </div>
-          </div>
+          </article>
         ))}
-      </div>
-    </section>
+      </section>
+
+      {previewImg && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+          onClick={() => setPreviewImg(null)}
+        >
+          <div
+            className="w-full max-w-3xl overflow-hidden rounded-2xl border border-[#262C3A] bg-[#151922] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#222733] px-5 py-3.5">
+              <div>
+                <h3 className="text-sm font-semibold text-zinc-100">{previewImg.titulo}</h3>
+                <p className="text-xs text-zinc-400">{previewImg.legenda}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewImg(null)}
+                aria-label="Fechar"
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-[#1F2430] hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="bg-[#0F1218] p-4">
+              <Image
+                src={previewImg.imageUrl}
+                alt={previewImg.titulo}
+                width={800}
+                height={450}
+                unoptimized
+                className="h-auto w-full rounded-xl object-contain"
+              />
+            </div>
+            <div className="px-5 py-3.5 text-xs leading-relaxed text-zinc-300">
+              {previewImg.relacaoComTema}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

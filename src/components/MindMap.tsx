@@ -1,154 +1,259 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Network } from "lucide-react";
-import { MindMapNode } from "@/types/enem";
+import { ArrowUpRight } from "lucide-react";
+import type { EnemSectionId, MindMapCor, MindMapNode } from "@/types/enem";
 
-const COLOR_STYLES: Record<
-  NonNullable<MindMapNode["cor"]>,
-  { border: string; bg: string; badge: string; text: string; line: string }
+interface MindMapProps {
+  root: MindMapNode;
+  onJumpToSection?: (section: EnemSectionId) => void;
+}
+
+interface RadialItem {
+  id: string;
+  groupLabel: string;
+  label: string;
+  sublabel?: string;
+  cor: MindMapCor;
+  section: EnemSectionId | null;
+}
+
+const SLOTS_8: ReadonlyArray<{ x: number; y: number }> = [
+  { x: 18, y: 17 },
+  { x: 50, y: 11 },
+  { x: 82, y: 17 },
+  { x: 86, y: 50 },
+  { x: 82, y: 83 },
+  { x: 50, y: 89 },
+  { x: 18, y: 83 },
+  { x: 14, y: 50 },
+];
+
+const SLOTS_4: ReadonlyArray<{ x: number; y: number }> = [
+  { x: 20, y: 22 },
+  { x: 80, y: 22 },
+  { x: 80, y: 78 },
+  { x: 20, y: 78 },
+];
+
+const ACCENT: Record<
+  MindMapCor,
+  { border: string; activeBorder: string; tag: string; stroke: string }
 > = {
   indigo: {
-    border: "border-indigo-500/40",
-    bg: "bg-indigo-950/60",
-    badge: "bg-indigo-500 text-white",
-    text: "text-indigo-200",
-    line: "border-indigo-500/40",
+    border: "border-zinc-700/80 hover:border-indigo-400/70",
+    activeBorder: "border-indigo-400 ring-2 ring-indigo-500/20",
+    tag: "text-indigo-300",
+    stroke: "#818cf8",
   },
   sky: {
-    border: "border-sky-500/40",
-    bg: "bg-sky-950/40",
-    badge: "bg-sky-500 text-white",
-    text: "text-sky-200",
-    line: "border-sky-500/40",
+    border: "border-zinc-700/80 hover:border-sky-400/70",
+    activeBorder: "border-sky-400 ring-2 ring-sky-500/20",
+    tag: "text-sky-300",
+    stroke: "#38bdf8",
   },
   emerald: {
-    border: "border-emerald-500/40",
-    bg: "bg-emerald-950/40",
-    badge: "bg-emerald-500 text-white",
-    text: "text-emerald-200",
-    line: "border-emerald-500/40",
+    border: "border-zinc-700/80 hover:border-emerald-400/70",
+    activeBorder: "border-emerald-400 ring-2 ring-emerald-500/20",
+    tag: "text-emerald-300",
+    stroke: "#34d399",
   },
   amber: {
-    border: "border-amber-500/40",
-    bg: "bg-amber-950/40",
-    badge: "bg-amber-500 text-slate-950",
-    text: "text-amber-200",
-    line: "border-amber-500/40",
+    border: "border-zinc-700/80 hover:border-amber-400/70",
+    activeBorder: "border-amber-400 ring-2 ring-amber-500/20",
+    tag: "text-amber-300",
+    stroke: "#fbbf24",
   },
   rose: {
-    border: "border-rose-500/40",
-    bg: "bg-rose-950/40",
-    badge: "bg-rose-500 text-white",
-    text: "text-rose-200",
-    line: "border-rose-500/40",
+    border: "border-zinc-700/80 hover:border-rose-400/70",
+    activeBorder: "border-rose-400 ring-2 ring-rose-500/20",
+    tag: "text-rose-300",
+    stroke: "#fb7185",
   },
   violet: {
-    border: "border-violet-500/40",
-    bg: "bg-violet-950/40",
-    badge: "bg-violet-500 text-white",
-    text: "text-violet-200",
-    line: "border-violet-500/40",
+    border: "border-zinc-700/80 hover:border-violet-400/70",
+    activeBorder: "border-violet-400 ring-2 ring-violet-500/20",
+    tag: "text-violet-300",
+    stroke: "#a78bfa",
   },
 };
 
-export function MindMap({ root }: { root: MindMapNode }) {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+function inferSectionFromBranchId(id: string): EnemSectionId | null {
+  const lower = id.toLowerCase();
+  if (lower.startsWith("intro")) return "introducao";
+  if (lower.startsWith("d1")) return "d1";
+  if (lower.startsWith("d2")) return "d2";
+  if (lower.startsWith("conc")) return "conclusao";
+  return null;
+}
 
-  const toggle = (id: string) => {
-    setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
+function buildRadialItems(root: MindMapNode): RadialItem[] {
   const branches = root.children ?? [];
+  const expanded: RadialItem[] = [];
+
+  for (const branch of branches) {
+    const cor = branch.cor ?? "indigo";
+    const section = inferSectionFromBranchId(branch.id);
+    const children = branch.children ?? [];
+
+    if (children.length > 0) {
+      for (const child of children.slice(0, 2)) {
+        expanded.push({
+          id: child.id,
+          groupLabel: branch.label,
+          label: child.label,
+          sublabel: child.sublabel,
+          cor,
+          section,
+        });
+      }
+    } else {
+      expanded.push({
+        id: branch.id,
+        groupLabel: branch.sublabel ?? "ENEM",
+        label: branch.label,
+        sublabel: branch.sublabel,
+        cor,
+        section,
+      });
+    }
+  }
+
+  return expanded.slice(0, 8);
+}
+
+export function MindMap({ root, onJumpToSection }: MindMapProps) {
+  const items = buildRadialItems(root);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = items.find((item) => item.id === selectedId) ?? null;
+
+  const slots = items.length <= 4 ? SLOTS_4 : SLOTS_8;
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300">
-            <Network className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-white">Mapa Mental da Redação</h2>
-            <p className="text-xs text-slate-400">
-              Clique nos ramos para expandir ou recolher as conexões do modelo ENEM
-            </p>
-          </div>
+    <div className="space-y-4">
+      <div className="relative hidden aspect-[16/10] min-h-[500px] w-full overflow-hidden rounded-2xl border border-[#232834] bg-[#101319] md:block">
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          {items.map((item, idx) => {
+            const slot = slots[idx];
+            if (!slot) return null;
+            const isSelected = selected?.id === item.id;
+            const accent = ACCENT[item.cor];
+            return (
+              <line
+                key={item.id}
+                x1={50}
+                y1={50}
+                x2={slot.x}
+                y2={slot.y}
+                stroke={isSelected ? accent.stroke : "#323949"}
+                strokeWidth={isSelected ? "0.65" : "0.45"}
+                vectorEffect="non-scaling-stroke"
+              />
+            );
+          })}
+        </svg>
+
+        <div
+          style={{ left: "50%", top: "50%" }}
+          className="absolute z-20 flex h-44 w-44 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-zinc-400/70 bg-[#151922] p-5 text-center shadow-[0_0_40px_rgba(0,0,0,0.55)]"
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+            Tema Central
+          </span>
+          <h3 className="mt-1.5 line-clamp-4 text-xs font-bold leading-snug text-zinc-100">
+            {root.label}
+          </h3>
         </div>
+
+        {items.map((item, idx) => {
+          const slot = slots[idx];
+          if (!slot) return null;
+          const accent = ACCENT[item.cor];
+          const isSelected = selected?.id === item.id;
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setSelectedId(isSelected ? null : item.id)}
+              style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
+              className={`absolute z-10 w-[23%] max-w-[215px] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-[#161A22] px-3.5 py-2.5 text-left shadow-md transition ${
+                isSelected ? accent.activeBorder : accent.border
+              }`}
+            >
+              <span className={`block text-[10px] font-semibold uppercase tracking-wider ${accent.tag}`}>
+                {item.groupLabel}
+              </span>
+              <p className="mt-1 line-clamp-2 text-xs font-semibold leading-snug text-zinc-100">
+                {item.label}
+              </p>
+              {item.sublabel && (
+                <p className="mt-0.5 line-clamp-1 text-[11px] text-zinc-400">
+                  {item.sublabel}
+                </p>
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Nó central */}
-      <div className="flex flex-col items-center">
-        <div className="w-full max-w-xl rounded-2xl border-2 border-indigo-500/60 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-950 p-5 text-center shadow-lg shadow-indigo-950/50">
-          <span className="inline-block rounded-full bg-indigo-500/20 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
-            {root.sublabel || "Tema Central"}
+      <div className="space-y-3 rounded-2xl border border-[#232834] bg-[#101319] p-4 md:hidden">
+        <div className="mx-auto flex h-32 w-32 flex-col items-center justify-center rounded-full border-2 border-zinc-500/70 bg-[#151922] p-4 text-center">
+          <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-400">
+            Tema Central
           </span>
-          <h3 className="mt-2 text-lg font-bold text-white">{root.label}</h3>
+          <h3 className="mt-1 line-clamp-3 text-xs font-bold text-zinc-100">{root.label}</h3>
         </div>
-
-        {/* Conector vertical */}
-        <div className="h-6 w-0.5 bg-slate-700" />
-
-        {/* Grade de 4 ramos principais (Introdução, D1, D2, Conclusão) */}
-        <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {branches.map((branch) => {
-            const style = COLOR_STYLES[branch.cor ?? "indigo"];
-            const isCollapsed = Boolean(collapsed[branch.id]);
-            const children = branch.children ?? [];
-
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          {items.map((item) => {
+            const accent = ACCENT[item.cor];
             return (
-              <div
-                key={branch.id}
-                className={`flex flex-col rounded-2xl border ${style.border} ${style.bg} p-4 transition-all`}
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSelectedId(item.id)}
+                className={`rounded-xl border bg-[#161A22] p-3 text-left ${accent.border}`}
               >
-                <button
-                  type="button"
-                  onClick={() => toggle(branch.id)}
-                  className="flex w-full items-start justify-between gap-2 text-left"
-                >
-                  <div>
-                    <span
-                      className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-bold uppercase ${style.badge}`}
-                    >
-                      {branch.label}
-                    </span>
-                    {branch.sublabel && (
-                      <p className={`mt-1.5 text-xs font-medium ${style.text}`}>
-                        {branch.sublabel}
-                      </p>
-                    )}
-                  </div>
-                  {children.length > 0 && (
-                    <span className="mt-0.5 text-slate-400">
-                      {isCollapsed ? (
-                        <ChevronRight className="h-4 w-4" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4" />
-                      )}
-                    </span>
-                  )}
-                </button>
-
-                {!isCollapsed && children.length > 0 && (
-                  <div className={`mt-3 space-y-2.5 border-l-2 ${style.line} pl-3`}>
-                    {children.map((child) => (
-                      <div
-                        key={child.id}
-                        className="rounded-xl border border-slate-800/80 bg-slate-950/70 p-2.5"
-                      >
-                        <p className="text-xs font-semibold text-slate-100">{child.label}</p>
-                        {child.sublabel && (
-                          <p className="mt-0.5 text-[11px] text-slate-400">{child.sublabel}</p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                <span className={`text-[10px] font-semibold uppercase tracking-wider ${accent.tag}`}>
+                  {item.groupLabel}
+                </span>
+                <p className="mt-1 text-xs font-semibold text-zinc-100">{item.label}</p>
+                {item.sublabel && (
+                  <p className="mt-0.5 text-[11px] text-zinc-400">{item.sublabel}</p>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
       </div>
+
+      {selected && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#262C3A] bg-[#151922] px-4 py-3">
+          <div>
+            <span className={`text-[10px] font-semibold uppercase tracking-wider ${ACCENT[selected.cor].tag}`}>
+              {selected.groupLabel}
+            </span>
+            <p className="mt-0.5 text-sm font-semibold text-zinc-100">{selected.label}</p>
+            {selected.sublabel && (
+              <p className="text-xs text-zinc-400">{selected.sublabel}</p>
+            )}
+          </div>
+          {selected.section && onJumpToSection && (
+            <button
+              type="button"
+              onClick={() => onJumpToSection(selected.section!)}
+              className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white"
+            >
+              Ver seção
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

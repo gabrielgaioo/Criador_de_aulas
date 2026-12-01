@@ -1,30 +1,31 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+  variable: "--font-mono",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "ENEM IA — Planejador de Redação",
+  title: "Aula prof isa — Redação ENEM",
   description:
-    "Insira o tema da redação e receba mapa mental, palavras-chave, conceitos, argumentos, repertórios, propostas de intervenção e imagens no modelo ENEM.",
+    "Workspace interativo para redação do ENEM: mapa mental, palavras-chave, conceitos, argumentos, repertórios e propostas de intervenção.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${plusJakarta.variable} ${geistMono.variable} h-full dark antialiased`}
     >
-      <body className="min-h-full bg-slate-950 text-slate-100 flex flex-col">
+      <body className="min-h-full bg-[#0C0E12] text-zinc-100 flex flex-col selection:bg-indigo-500/30 selection:text-white">
         {children}
       </body>
     </html>

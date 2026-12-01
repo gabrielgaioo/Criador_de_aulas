@@ -1,8 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, Check, Copy, Lightbulb, ShieldCheck, Target } from "lucide-react";
-import { BlocoDesenvolvimento, EnemPlanoRedacao, Repertorio } from "@/types/enem";
+import { AlertTriangle, Check, Copy, Pin } from "lucide-react";
+import type {
+  BlocoDesenvolvimento,
+  EnemPlanoRedacao,
+  EnemSectionId,
+  NoteTag,
+  Repertorio,
+} from "@/types/enem";
+
+interface EnemStructureViewProps {
+  plano: EnemPlanoRedacao;
+  focusedSection: EnemSectionId;
+  isEditing?: boolean;
+  onChangePlano?: (next: EnemPlanoRedacao) => void;
+  onPinNote?: (titulo: string, conteudo: string, tag: NoteTag) => void;
+  onSelectSection?: (section: EnemSectionId) => void;
+}
 
 function CopyButton({ text, label = "Copiar" }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -17,104 +32,221 @@ function CopyButton({ text, label = "Copiar" }: { text: string; label?: string }
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-700"
+      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-zinc-400 transition hover:bg-[#1E232F] hover:text-zinc-100"
     >
-      {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-      {copied ? "Copiado!" : label}
+      {copied ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+      {copied ? "Copiado" : label}
     </button>
   );
 }
 
-function RepertorioCard({ rep }: { rep: Repertorio }) {
+function PinButton({ onClick }: { onClick: () => void }) {
+  const [pinned, setPinned] = useState(false);
+
+  const handleClick = () => {
+    onClick();
+    setPinned(true);
+    setTimeout(() => setPinned(false), 1400);
+  };
+
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="rounded-md bg-violet-500/20 px-2 py-0.5 text-[11px] font-semibold text-violet-300">
-          {rep.tipo}
-        </span>
-        <span className="text-[11px] text-slate-400">{rep.autorOuFonte}</span>
+    <button
+      type="button"
+      onClick={handleClick}
+      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-zinc-400 transition hover:bg-[#1E232F] hover:text-zinc-100"
+    >
+      {pinned ? <Check className="h-3 w-3 text-indigo-400" /> : <Pin className="h-3 w-3" />}
+      {pinned ? "Fixado" : "Fixar"}
+    </button>
+  );
+}
+
+function EditableText({
+  value,
+  isEditing,
+  onChange,
+  className,
+  rows = 3,
+  ariaLabel,
+}: {
+  value: string;
+  isEditing: boolean;
+  onChange: (next: string) => void;
+  className: string;
+  rows?: number;
+  ariaLabel: string;
+}) {
+  if (!isEditing) {
+    return <p className={className}>{value}</p>;
+  }
+  return (
+    <textarea
+      aria-label={ariaLabel}
+      value={value}
+      rows={rows}
+      onChange={(e) => onChange(e.target.value)}
+      className="mt-1.5 w-full rounded-xl border border-indigo-400/50 bg-[#0F1218] p-2.5 text-sm leading-relaxed text-zinc-100 outline-none focus:border-indigo-400"
+    />
+  );
+}
+
+function RepertorioCard({
+  rep,
+  onPinNote,
+}: {
+  rep: Repertorio;
+  onPinNote?: (titulo: string, conteudo: string, tag: NoteTag) => void;
+}) {
+  return (
+    <div className="rounded-xl border border-[#222733] bg-[#12151C] p-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="font-medium text-violet-300">{rep.tipo}</span>
+          <span className="text-zinc-500">· {rep.autorOuFonte}</span>
+          {rep.precisaVerificacao && (
+            <span className="inline-flex items-center gap-1 text-amber-300">
+              <AlertTriangle className="h-3 w-3" />
+              Verificar
+            </span>
+          )}
+        </div>
+        {onPinNote && (
+          <PinButton
+            onClick={() =>
+              onPinNote(
+                `${rep.titulo} (${rep.indicadoPara})`,
+                `Fonte: ${rep.autorOuFonte}\n${rep.resumo}\nComo conectar: ${rep.comoConectar}`,
+                "Repertório"
+              )
+            }
+          />
+        )}
       </div>
-      <h4 className="mt-2 font-semibold text-white">{rep.titulo}</h4>
-      <p className="mt-1 text-xs leading-relaxed text-slate-300">{rep.resumo}</p>
-      <div className="mt-3 rounded-lg border border-violet-500/20 bg-violet-950/20 p-2.5">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-violet-300">
-          Como conectar na redação
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-slate-200">{rep.comoConectar}</p>
-      </div>
+
+      <h4 className="mt-2 text-sm font-semibold text-zinc-100">{rep.titulo}</h4>
+      <p className="mt-1 text-xs leading-relaxed text-zinc-400">{rep.resumo}</p>
+      <p className="mt-2.5 border-t border-[#1E232E] pt-2.5 text-xs leading-relaxed text-zinc-300">
+        {rep.comoConectar}
+      </p>
     </div>
   );
 }
 
 function DesenvolvimentoSection({
+  id,
   badge,
-  accentClass,
+  accentText,
   bloco,
+  isEditing,
+  onChangeBloco,
+  onPinNote,
 }: {
+  id: string;
   badge: string;
-  accentClass: string;
+  accentText: string;
   bloco: BlocoDesenvolvimento;
+  isEditing: boolean;
+  onChangeBloco: (next: BlocoDesenvolvimento) => void;
+  onPinNote?: (titulo: string, conteudo: string, tag: NoteTag) => void;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <section
+      id={id}
+      className="scroll-mt-4 rounded-2xl border border-[#222733] bg-[#151922] p-5 sm:p-6"
+    >
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <span className={`inline-block rounded-md px-2.5 py-0.5 text-xs font-bold uppercase ${accentClass}`}>
+          <span className={`text-[11px] font-semibold uppercase tracking-wider ${accentText}`}>
             {badge}
           </span>
-          <h3 className="mt-2 text-lg font-bold text-white">{bloco.titulo}</h3>
+          <h3 className="mt-1.5 text-lg font-semibold tracking-tight text-zinc-100">
+            {bloco.titulo}
+          </h3>
         </div>
+        {onPinNote && (
+          <PinButton
+            onClick={() => onPinNote(`${badge}: ${bloco.titulo}`, bloco.ideiaCentral, "Argumento")}
+          />
+        )}
       </div>
 
-      <p className="mt-2 text-sm text-slate-300">{bloco.ideiaCentral}</p>
+      <EditableText
+        value={bloco.ideiaCentral}
+        isEditing={isEditing}
+        onChange={(ideiaCentral) => onChangeBloco({ ...bloco, ideiaCentral })}
+        className="mt-2 text-sm leading-relaxed text-zinc-400"
+        rows={2}
+        ariaLabel={`Ideia central de ${badge}`}
+      />
 
-      {/* Palavras-chave e conceitos */}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {bloco.palavrasChave.map((kw) => (
-          <span
-            key={kw}
-            className="rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-xs text-slate-200"
-          >
-            # {kw}
-          </span>
-        ))}
-      </div>
-
-      {/* Possíveis Argumentos */}
-      <div className="mt-5">
-        <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-100">
-          <Lightbulb className="h-4 w-4 text-amber-400" />
-          Possíveis Argumentos
+      <div className="mt-5 space-y-3">
+        <h4 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+          Argumentos
         </h4>
         <div className="grid gap-3 md:grid-cols-2">
           {bloco.argumentos.map((arg, idx) => (
-            <div key={idx} className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-              <p className="font-semibold text-white">{arg.titulo}</p>
-              <div className="mt-2 space-y-1.5 text-xs text-slate-300">
-                <p>
-                  <strong className="text-slate-100">Causa:</strong> {arg.causa}
-                </p>
-                <p>
-                  <strong className="text-slate-100">Consequência:</strong> {arg.consequencia}
-                </p>
+            <div
+              key={idx}
+              className="flex flex-col justify-between rounded-xl border border-[#222733] bg-[#12151C] p-4"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-semibold text-zinc-100">{arg.titulo}</p>
+                  {onPinNote && (
+                    <PinButton
+                      onClick={() =>
+                        onPinNote(
+                          `${arg.titulo} (${badge})`,
+                          `Causa: ${arg.causa}\nConsequência: ${arg.consequencia}\nParágrafo: ${arg.desenvolvimentoSugerido}`,
+                          "Argumento"
+                        )
+                      }
+                    />
+                  )}
+                </div>
+                <div className="mt-2 space-y-1 text-xs text-zinc-400">
+                  <p>
+                    <span className="font-medium text-zinc-300">Causa:</span> {arg.causa}
+                  </p>
+                  <p>
+                    <span className="font-medium text-zinc-300">Consequência:</span>{" "}
+                    {arg.consequencia}
+                  </p>
+                </div>
               </div>
-              <div className="mt-3 rounded-lg bg-slate-900 p-2.5 text-xs italic leading-relaxed text-slate-200">
-                &ldquo;{arg.desenvolvimentoSugerido}&rdquo;
-              </div>
+
+              {isEditing ? (
+                <textarea
+                  aria-label={`Desenvolvimento sugerido para ${arg.titulo}`}
+                  value={arg.desenvolvimentoSugerido}
+                  rows={4}
+                  onChange={(e) => {
+                    const nextArgs = bloco.argumentos.map((item, itemIdx) =>
+                      itemIdx === idx
+                        ? { ...item, desenvolvimentoSugerido: e.target.value }
+                        : item
+                    );
+                    onChangeBloco({ ...bloco, argumentos: nextArgs });
+                  }}
+                  className="mt-3 w-full rounded-xl border border-indigo-400/50 bg-[#0F1218] p-2.5 text-xs leading-relaxed text-zinc-100 outline-none focus:border-indigo-400"
+                />
+              ) : (
+                <blockquote className="mt-3 border-l-2 border-zinc-700 pl-3 text-xs leading-relaxed text-zinc-300">
+                  &ldquo;{arg.desenvolvimentoSugerido}&rdquo;
+                </blockquote>
+              )}
             </div>
           ))}
         </div>
       </div>
 
-      {/* Repertórios */}
-      <div className="mt-5">
-        <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-100">
-          <BookOpen className="h-4 w-4 text-violet-400" />
-          Repertórios Socioculturais
+      <div className="mt-5 space-y-3">
+        <h4 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+          Repertórios
         </h4>
         <div className="grid gap-3 md:grid-cols-2">
           {bloco.repertorios.map((rep, idx) => (
-            <RepertorioCard key={idx} rep={rep} />
+            <RepertorioCard key={idx} rep={rep} onPinNote={onPinNote} />
           ))}
         </div>
       </div>
@@ -122,146 +254,271 @@ function DesenvolvimentoSection({
   );
 }
 
-export function EnemStructureView({ plano }: { plano: EnemPlanoRedacao }) {
+const SECTION_PILLS: Array<{ id: EnemSectionId; label: string }> = [
+  { id: "introducao", label: "Introdução" },
+  { id: "d1", label: "D1" },
+  { id: "d2", label: "D2" },
+  { id: "conclusao", label: "Conclusão" },
+];
+
+export function EnemStructureView({
+  plano,
+  focusedSection,
+  isEditing = false,
+  onChangePlano,
+  onPinNote,
+  onSelectSection,
+}: EnemStructureViewProps) {
   const { introducao, d1, d2, conclusao } = plano.estruturaEnem;
 
+  const updateEstrutura = (
+    updater: (prev: EnemPlanoRedacao["estruturaEnem"]) => EnemPlanoRedacao["estruturaEnem"]
+  ) => {
+    if (!onChangePlano) return;
+    onChangePlano({
+      ...plano,
+      estruturaEnem: updater(plano.estruturaEnem),
+    });
+  };
+
+  const scrollToSection = (sectionId: EnemSectionId) => {
+    onSelectSection?.(sectionId);
+    document.getElementById(`sec-${sectionId}`)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
   return (
-    <div className="space-y-6">
-      {/* INTRODUÇÃO */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        {SECTION_PILLS.map((pill) => {
+          const active = focusedSection === pill.id;
+          return (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => scrollToSection(pill.id)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                active
+                  ? "bg-zinc-100 text-zinc-950"
+                  : "border border-[#232834] bg-[#151922] text-zinc-400 hover:text-zinc-100"
+              }`}
+            >
+              {pill.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <section
+        id="sec-introducao"
+        className="scroll-mt-4 rounded-2xl border border-[#222733] bg-[#151922] p-5 sm:p-6"
+      >
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <span className="inline-block rounded-md bg-sky-500 px-2.5 py-0.5 text-xs font-bold uppercase text-white">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
               Introdução
             </span>
-            <h3 className="mt-2 text-lg font-bold text-white">
+            <h3 className="mt-1.5 text-lg font-semibold tracking-tight text-zinc-100">
               Contextualização, Problema e Tese
             </h3>
           </div>
-          <CopyButton text={introducao.teseSugerida} label="Copiar Tese" />
+          <div className="flex items-center gap-1">
+            {onPinNote && (
+              <PinButton
+                onClick={() => onPinNote("Tese da Introdução", introducao.teseSugerida, "Tese")}
+              />
+            )}
+            <CopyButton text={introducao.teseSugerida} label="Tese" />
+          </div>
         </div>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-sky-400">
-              1. Contextualização
-            </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
-              {introducao.contextualizacao}
-            </p>
+        <div className="mt-4 grid gap-3 md:grid-cols-3">
+          <div className="rounded-xl border border-[#222733] bg-[#12151C] p-4">
+            <p className="text-[11px] font-medium text-zinc-400">1. Contextualização</p>
+            <EditableText
+              value={introducao.contextualizacao}
+              isEditing={isEditing}
+              onChange={(contextualizacao) =>
+                updateEstrutura((prev) => ({
+                  ...prev,
+                  introducao: { ...prev.introducao, contextualizacao },
+                }))
+              }
+              className="mt-1.5 text-xs leading-relaxed text-zinc-300"
+              ariaLabel="Contextualização da introdução"
+            />
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-sky-400">
-              2. Problema Central
-            </p>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
-              {introducao.problemaCentral}
-            </p>
+
+          <div className="rounded-xl border border-[#222733] bg-[#12151C] p-4">
+            <p className="text-[11px] font-medium text-zinc-400">2. Problema central</p>
+            <EditableText
+              value={introducao.problemaCentral}
+              isEditing={isEditing}
+              onChange={(problemaCentral) =>
+                updateEstrutura((prev) => ({
+                  ...prev,
+                  introducao: { ...prev.introducao, problemaCentral },
+                }))
+              }
+              className="mt-1.5 text-xs leading-relaxed text-zinc-300"
+              ariaLabel="Problema central da introdução"
+            />
           </div>
+
           <div className="rounded-xl border border-sky-500/30 bg-sky-950/20 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-sky-300">
-              3. Tese Sugerida
-            </p>
-            <p className="mt-1.5 text-sm font-medium leading-relaxed text-white">
-              {introducao.teseSugerida}
-            </p>
+            <p className="text-[11px] font-medium text-sky-300">3. Tese sugerida</p>
+            <EditableText
+              value={introducao.teseSugerida}
+              isEditing={isEditing}
+              onChange={(teseSugerida) =>
+                updateEstrutura((prev) => ({
+                  ...prev,
+                  introducao: { ...prev.introducao, teseSugerida },
+                }))
+              }
+              className="mt-1.5 text-xs font-medium leading-relaxed text-zinc-100"
+              ariaLabel="Tese sugerida"
+            />
           </div>
         </div>
 
         <div className="mt-4">
-          <RepertorioCard rep={introducao.repertorioAbertura} />
+          <RepertorioCard rep={introducao.repertorioAbertura} onPinNote={onPinNote} />
         </div>
       </section>
 
-      {/* D1 */}
       <DesenvolvimentoSection
+        id="sec-d1"
         badge="Desenvolvimento 1 (D1)"
-        accentClass="bg-emerald-500 text-white"
+        accentText="text-emerald-400"
         bloco={d1}
+        isEditing={isEditing}
+        onChangeBloco={(nextD1) => updateEstrutura((prev) => ({ ...prev, d1: nextD1 }))}
+        onPinNote={onPinNote}
       />
 
-      {/* D2 */}
       <DesenvolvimentoSection
+        id="sec-d2"
         badge="Desenvolvimento 2 (D2)"
-        accentClass="bg-amber-500 text-slate-950"
+        accentText="text-amber-400"
         bloco={d2}
+        isEditing={isEditing}
+        onChangeBloco={(nextD2) => updateEstrutura((prev) => ({ ...prev, d2: nextD2 }))}
+        onPinNote={onPinNote}
       />
 
-      {/* CONCLUSÃO */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="inline-block rounded-md bg-rose-500 px-2.5 py-0.5 text-xs font-bold uppercase text-white">
-              Conclusão · Competência 5
-            </span>
-            <h3 className="mt-2 text-lg font-bold text-white">
-              Retomada da Tese e Propostas de Intervenção
-            </h3>
-          </div>
+      <section
+        id="sec-conclusao"
+        className="scroll-mt-4 rounded-2xl border border-[#222733] bg-[#151922] p-5 sm:p-6"
+      >
+        <div>
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-400">
+            Conclusão · Competência 5
+          </span>
+          <h3 className="mt-1.5 text-lg font-semibold tracking-tight text-zinc-100">
+            Propostas de Intervenção
+          </h3>
         </div>
 
-        <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-rose-400">
-            Retomada da Tese
-          </p>
-          <p className="mt-1 text-sm text-slate-200">{conclusao.retomadaTese}</p>
+        <div className="mt-4 rounded-xl border border-[#222733] bg-[#12151C] p-4">
+          <p className="text-[11px] font-medium text-zinc-400">Retomada da tese</p>
+          <EditableText
+            value={conclusao.retomadaTese}
+            isEditing={isEditing}
+            onChange={(retomadaTese) =>
+              updateEstrutura((prev) => ({
+                ...prev,
+                conclusao: { ...prev.conclusao, retomadaTese },
+              }))
+            }
+            className="mt-1.5 text-sm leading-relaxed text-zinc-200"
+            rows={2}
+            ariaLabel="Retomada da tese"
+          />
         </div>
 
         <div className="mt-4 space-y-4">
           {conclusao.propostasIntervencao.map((prop, idx) => (
             <div
               key={idx}
-              className="rounded-xl border border-rose-500/30 bg-slate-950/80 p-5"
+              className="rounded-2xl border border-[#252B39] bg-[#12151C] p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="flex items-center gap-2 font-bold text-white">
-                  <Target className="h-4 w-4 text-rose-400" />
-                  {prop.titulo}
-                </h4>
-                <CopyButton text={prop.paragrafoModelo} label="Copiar Parágrafo" />
-              </div>
-
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-                <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5">
-                  <span className="text-[10px] font-bold uppercase text-rose-300">1. Agente</span>
-                  <p className="mt-1 text-xs text-slate-200">{prop.agente}</p>
-                </div>
-                <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5">
-                  <span className="text-[10px] font-bold uppercase text-rose-300">2. Ação</span>
-                  <p className="mt-1 text-xs text-slate-200">{prop.acao}</p>
-                </div>
-                <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5">
-                  <span className="text-[10px] font-bold uppercase text-rose-300">3. Meio / Modo</span>
-                  <p className="mt-1 text-xs text-slate-200">{prop.meioModo}</p>
-                </div>
-                <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5">
-                  <span className="text-[10px] font-bold uppercase text-rose-300">4. Efeito</span>
-                  <p className="mt-1 text-xs text-slate-200">{prop.efeitoFinalidade}</p>
-                </div>
-                <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5">
-                  <span className="text-[10px] font-bold uppercase text-rose-300">5. Detalhamento</span>
-                  <p className="mt-1 text-xs text-slate-200">{prop.detalhamento}</p>
+                <h4 className="text-sm font-semibold text-zinc-100">{prop.titulo}</h4>
+                <div className="flex items-center gap-1">
+                  {onPinNote && (
+                    <PinButton
+                      onClick={() => onPinNote(prop.titulo, prop.paragrafoModelo, "Intervenção")}
+                    />
+                  )}
+                  <CopyButton text={prop.paragrafoModelo} label="Parágrafo" />
                 </div>
               </div>
 
-              <div className="mt-3 rounded-lg border border-slate-800 bg-slate-900 p-3 text-xs leading-relaxed text-slate-200">
-                <span className="mb-1 block text-[11px] font-semibold text-emerald-400">
-                  Parágrafo modelo completo:
-                </span>
-                {prop.paragrafoModelo}
+              <div className="mt-3.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                {[
+                  { label: "1. Agente", value: prop.agente },
+                  { label: "2. Ação", value: prop.acao },
+                  { label: "3. Meio/Modo", value: prop.meioModo },
+                  { label: "4. Efeito", value: prop.efeitoFinalidade },
+                  { label: "5. Detalhe", value: prop.detalhamento },
+                ].map((el) => (
+                  <div
+                    key={el.label}
+                    className="rounded-xl border border-[#222733] bg-[#161A22] p-2.5"
+                  >
+                    <span className="font-mono text-[10px] font-semibold text-rose-300">
+                      {el.label}
+                    </span>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-300">{el.value}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-3.5 border-t border-[#1E232E] pt-3">
+                {isEditing ? (
+                  <textarea
+                    aria-label={`Parágrafo modelo de ${prop.titulo}`}
+                    value={prop.paragrafoModelo}
+                    rows={4}
+                    onChange={(e) => {
+                      const nextProps = conclusao.propostasIntervencao.map((item, itemIdx) =>
+                        itemIdx === idx ? { ...item, paragrafoModelo: e.target.value } : item
+                      );
+                      updateEstrutura((prev) => ({
+                        ...prev,
+                        conclusao: { ...prev.conclusao, propostasIntervencao: nextProps },
+                      }));
+                    }}
+                    className="w-full rounded-xl border border-indigo-400/50 bg-[#0F1218] p-2.5 text-xs leading-relaxed text-zinc-100 outline-none focus:border-indigo-400"
+                  />
+                ) : (
+                  <p className="text-xs leading-relaxed text-zinc-200">
+                    {prop.paragrafoModelo}
+                  </p>
+                )}
               </div>
             </div>
           ))}
         </div>
 
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-500/20 bg-emerald-950/20 p-4">
-          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">
-              Frase de Fechamento (Retomada Circular)
-            </p>
-            <p className="mt-1 text-sm text-slate-100">{conclusao.fraseFechamento}</p>
-          </div>
+        <div className="mt-4 rounded-xl border border-[#222733] bg-[#12151C] p-4">
+          <p className="text-[11px] font-medium text-emerald-400">Fechamento</p>
+          <EditableText
+            value={conclusao.fraseFechamento}
+            isEditing={isEditing}
+            onChange={(fraseFechamento) =>
+              updateEstrutura((prev) => ({
+                ...prev,
+                conclusao: { ...prev.conclusao, fraseFechamento },
+              }))
+            }
+            className="mt-1 text-sm leading-relaxed text-zinc-200"
+            rows={2}
+            ariaLabel="Frase de fechamento"
+          />
         </div>
       </section>
     </div>
