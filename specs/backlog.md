@@ -18,12 +18,12 @@ Dono: `cto-architect` (`specs/`)
 
 ## 2. Consistência de Recursos e Fluxos (Spec 03)
 
-- [x] **Exportação Markdown (`.md`):** botão `Exportar .md` no cabeçalho com `formatMarkdownExport` completo (repertórios D1/D2, `[Verificar fonte]`, 5 elementos da C5 e aviso `modoDemo`).
-- [x] **Painel retrátil de Notas (`StudioPane`) + botões "Fixar":** integrado no `WorkspaceShell`, `EnemStructureView`, `RepertoriosHub`, `SourcesPane` e `NotebookChatBar`.
+- [x] **Exportação Markdown (`.md`):** removida intencionalmente na Spec 03 (`src/domain/enem/export.ts` e botão `Exportar .md`) para simplificar a interface em sala de aula.
+- [x] **Painel retrátil de Notas (`StudioPane`) + botões "Fixar":** removidos intencionalmente na Spec 03 para manter o foco direto no roteiro da aula e no chat contextual.
 - [x] **Filtro real de fontes no Chat (`selectedSources`):** propagado ponta a ponta do `SourcesPane` até `POST /api/explorar`, Gemini Chat e fallback offline `buildGroundedReply`.
 - [x] **Edição inline completa + Mapa Mental derivado:** todos os campos editáveis na UI, com parser resiliente em rascunhos, toggle `Verificar` ↔ `Verificado` e `deriveMindMap` automático.
 - [x] **Política Zero Imagens:** removidos `imagen-3.0`, `ImagensSection` e `svg-illustrations.ts`.
-- [x] **Unificação de marca:** padronizado para `Aula prof isa` (mantendo a chave `enemnote.notebooks.v1` no `localStorage` por retrocompatibilidade).
+- [x] **Unificação de marca:** padronizado para `EasyClasses` (mantendo a chave `enemnote.notebooks.v1` no `localStorage` por retrocompatibilidade).
 
 ---
 

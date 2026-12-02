@@ -1,38 +1,10 @@
-import type { ChatTurn, NotebookNote, NoteTag, SavedNotebook } from "@/domain/enem/types";
+import type { ChatTurn, SavedNotebook } from "@/domain/enem/types";
 import { parseClientPlanoPayload } from "@/domain/enem/validation";
 
 const STORAGE_KEY = "enemnote.notebooks.v1";
 
-const VALID_TAGS: readonly NoteTag[] = [
-  "Tese",
-  "Argumento",
-  "Repertório",
-  "Intervenção",
-  "Conceito",
-  "Palavra-chave",
-  "Nota livre",
-];
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function parseNote(raw: unknown): NotebookNote | null {
-  if (!isRecord(raw)) return null;
-  if (typeof raw.id !== "string" || typeof raw.titulo !== "string" || typeof raw.conteudo !== "string") {
-    return null;
-  }
-  const tag =
-    typeof raw.tag === "string" && VALID_TAGS.includes(raw.tag as NoteTag)
-      ? (raw.tag as NoteTag)
-      : "Nota livre";
-  return {
-    id: raw.id,
-    titulo: raw.titulo,
-    conteudo: raw.conteudo,
-    tag,
-    criadaEm: typeof raw.criadaEm === "string" ? raw.criadaEm : new Date().toISOString(),
-  };
 }
 
 function parseChatTurn(raw: unknown): ChatTurn | null {
@@ -62,9 +34,6 @@ export function loadSavedNotebooks(): SavedNotebook[] {
       if (!isRecord(item) || typeof item.id !== "string") continue;
       const planoRes = parseClientPlanoPayload(item.plano);
       if (!planoRes.ok) continue;
-      const notes = Array.isArray(item.notes)
-        ? item.notes.map(parseNote).filter((n): n is NotebookNote => n !== null)
-        : [];
       const chat = Array.isArray(item.chat)
         ? item.chat.map(parseChatTurn).filter((c): c is ChatTurn => c !== null)
         : [];
@@ -72,7 +41,6 @@ export function loadSavedNotebooks(): SavedNotebook[] {
         id: item.id,
         updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : new Date().toISOString(),
         plano: planoRes.value,
-        notes,
         chat,
       });
     }

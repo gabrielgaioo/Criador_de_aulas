@@ -41,39 +41,39 @@ const ACCENT: Record<
   { border: string; activeBorder: string; tag: string; stroke: string }
 > = {
   indigo: {
-    border: "border-zinc-700/80 hover:border-indigo-400/70",
+    border: "border-[var(--border-subtle)] hover:border-indigo-400/70",
     activeBorder: "border-indigo-400 ring-2 ring-indigo-500/20",
-    tag: "text-indigo-300",
+    tag: "text-indigo-700 dark:text-indigo-300",
     stroke: "#818cf8",
   },
   sky: {
-    border: "border-zinc-700/80 hover:border-sky-400/70",
+    border: "border-[var(--border-subtle)] hover:border-sky-400/70",
     activeBorder: "border-sky-400 ring-2 ring-sky-500/20",
-    tag: "text-sky-300",
+    tag: "text-sky-700 dark:text-sky-300",
     stroke: "#38bdf8",
   },
   emerald: {
-    border: "border-zinc-700/80 hover:border-emerald-400/70",
+    border: "border-[var(--border-subtle)] hover:border-emerald-400/70",
     activeBorder: "border-emerald-400 ring-2 ring-emerald-500/20",
-    tag: "text-emerald-300",
+    tag: "text-emerald-700 dark:text-emerald-300",
     stroke: "#34d399",
   },
   amber: {
-    border: "border-zinc-700/80 hover:border-amber-400/70",
+    border: "border-[var(--border-subtle)] hover:border-amber-400/70",
     activeBorder: "border-amber-400 ring-2 ring-amber-500/20",
-    tag: "text-amber-300",
+    tag: "text-amber-700 dark:text-amber-300",
     stroke: "#fbbf24",
   },
   rose: {
-    border: "border-zinc-700/80 hover:border-rose-400/70",
+    border: "border-[var(--border-subtle)] hover:border-rose-400/70",
     activeBorder: "border-rose-400 ring-2 ring-rose-500/20",
-    tag: "text-rose-300",
+    tag: "text-rose-700 dark:text-rose-300",
     stroke: "#fb7185",
   },
   violet: {
-    border: "border-zinc-700/80 hover:border-violet-400/70",
+    border: "border-[var(--border-subtle)] hover:border-violet-400/70",
     activeBorder: "border-violet-400 ring-2 ring-violet-500/20",
-    tag: "text-violet-300",
+    tag: "text-violet-700 dark:text-violet-300",
     stroke: "#a78bfa",
   },
 };
@@ -131,7 +131,7 @@ export function MindMap({ root, onJumpToSection }: MindMapProps) {
 
   return (
     <div className="space-y-4">
-      <div className="relative hidden aspect-[16/10] min-h-[500px] w-full overflow-hidden rounded-2xl border border-[#232834] bg-[#101319] md:block">
+      <div className="relative hidden aspect-[16/10] min-h-[500px] w-full overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-input)] md:block">
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
@@ -159,12 +159,12 @@ export function MindMap({ root, onJumpToSection }: MindMapProps) {
 
         <div
           style={{ left: "50%", top: "50%" }}
-          className="absolute z-20 flex h-44 w-44 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-zinc-400/70 bg-[#151922] p-5 text-center shadow-[0_0_40px_rgba(0,0,0,0.55)]"
+          className="absolute z-20 flex h-44 w-44 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-[var(--ink-muted)] bg-[var(--surface-card)] p-5 text-center shadow-[0_0_40px_rgba(0,0,0,0.55)]"
         >
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--ink-secondary)]">
             Tema Central
           </span>
-          <h3 className="mt-1.5 line-clamp-4 text-xs font-bold leading-snug text-zinc-100">
+          <h3 className="mt-1.5 line-clamp-4 text-xs font-bold leading-snug text-[var(--ink-primary)]">
             {root.label}
           </h3>
         </div>
@@ -181,18 +181,18 @@ export function MindMap({ root, onJumpToSection }: MindMapProps) {
               type="button"
               onClick={() => setSelectedId(isSelected ? null : item.id)}
               style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
-              className={`absolute z-10 w-[23%] max-w-[215px] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-[#161A22] px-3.5 py-2.5 text-left shadow-md transition ${
+              className={`absolute z-10 w-[23%] max-w-[215px] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-[var(--surface-elevated)] px-3.5 py-2.5 text-left shadow-md transition ${
                 isSelected ? accent.activeBorder : accent.border
               }`}
             >
               <span className={`block text-[10px] font-semibold uppercase tracking-wider ${accent.tag}`}>
                 {item.groupLabel}
               </span>
-              <p className="mt-1 line-clamp-2 text-xs font-semibold leading-snug text-zinc-100">
+              <p className="mt-1 line-clamp-2 text-xs font-semibold leading-snug text-[var(--ink-primary)]">
                 {item.label}
               </p>
               {item.sublabel && (
-                <p className="mt-0.5 line-clamp-1 text-[11px] text-zinc-400">
+                <p className="mt-0.5 line-clamp-1 text-[11px] text-[var(--ink-secondary)]">
                   {item.sublabel}
                 </p>
               )}
@@ -201,12 +201,12 @@ export function MindMap({ root, onJumpToSection }: MindMapProps) {
         })}
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-[#232834] bg-[#101319] p-4 md:hidden">
-        <div className="mx-auto flex h-32 w-32 flex-col items-center justify-center rounded-full border-2 border-zinc-500/70 bg-[#151922] p-4 text-center">
-          <span className="text-[9px] font-semibold uppercase tracking-wider text-zinc-400">
+      <div className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-input)] p-4 md:hidden">
+        <div className="mx-auto flex h-32 w-32 flex-col items-center justify-center rounded-full border-2 border-[var(--ink-muted)] bg-[var(--surface-card)] p-4 text-center">
+          <span className="text-[9px] font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
             Tema Central
           </span>
-          <h3 className="mt-1 line-clamp-3 text-xs font-bold text-zinc-100">{root.label}</h3>
+          <h3 className="mt-1 line-clamp-3 text-xs font-bold text-[var(--ink-primary)]">{root.label}</h3>
         </div>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {items.map((item) => {
@@ -216,14 +216,14 @@ export function MindMap({ root, onJumpToSection }: MindMapProps) {
                 key={item.id}
                 type="button"
                 onClick={() => setSelectedId(item.id)}
-                className={`rounded-xl border bg-[#161A22] p-3 text-left ${accent.border}`}
+                className={`rounded-xl border bg-[var(--surface-elevated)] p-3 text-left ${accent.border}`}
               >
                 <span className={`text-[10px] font-semibold uppercase tracking-wider ${accent.tag}`}>
                   {item.groupLabel}
                 </span>
-                <p className="mt-1 text-xs font-semibold text-zinc-100">{item.label}</p>
+                <p className="mt-1 text-xs font-semibold text-[var(--ink-primary)]">{item.label}</p>
                 {item.sublabel && (
-                  <p className="mt-0.5 text-[11px] text-zinc-400">{item.sublabel}</p>
+                  <p className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">{item.sublabel}</p>
                 )}
               </button>
             );
@@ -232,21 +232,21 @@ export function MindMap({ root, onJumpToSection }: MindMapProps) {
       </div>
 
       {selected && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#262C3A] bg-[#151922] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-card)] px-4 py-3">
           <div>
             <span className={`text-[10px] font-semibold uppercase tracking-wider ${ACCENT[selected.cor].tag}`}>
               {selected.groupLabel}
             </span>
-            <p className="mt-0.5 text-sm font-semibold text-zinc-100">{selected.label}</p>
+            <p className="mt-0.5 text-sm font-semibold text-[var(--ink-primary)]">{selected.label}</p>
             {selected.sublabel && (
-              <p className="text-xs text-zinc-400">{selected.sublabel}</p>
+              <p className="text-xs text-[var(--ink-secondary)]">{selected.sublabel}</p>
             )}
           </div>
           {selected.section && onJumpToSection && (
             <button
               type="button"
               onClick={() => onJumpToSection(selected.section!)}
-              className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-white"
+              className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:opacity-90"
             >
               Ver seção
               <ArrowUpRight className="h-3.5 w-3.5" />

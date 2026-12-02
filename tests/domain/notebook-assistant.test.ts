@@ -58,11 +58,13 @@ test("buildGroundedReply retorna citations ['Estrutura ENEM'] quando palavrasCha
   assert.match(reply.content, /ainda não possui palavras-chave ou conceitos/i);
 });
 
-test("buildInitialChat não menciona referências visuais", () => {
+test("buildInitialChat não menciona referências visuais, imagens, notas nem fixar", () => {
   const plano = buildDemoPlano("Saúde mental entre jovens no Brasil");
   const turns = buildInitialChat(plano);
 
   assert.equal(turns.length, 1);
   assert.equal(turns[0].content.toLowerCase().includes("referências visuais"), false);
   assert.equal(turns[0].content.toLowerCase().includes("imagens"), false);
+  assert.equal(turns[0].content.toLowerCase().includes("notas"), false);
+  assert.equal(turns[0].content.toLowerCase().includes("fixar"), false);
 });

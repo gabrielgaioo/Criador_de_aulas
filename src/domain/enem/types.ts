@@ -137,23 +137,6 @@ export interface EnemPlanoRedacao {
   modoDemo: boolean;
 }
 
-export type NoteTag =
-  | "Tese"
-  | "Argumento"
-  | "Repertório"
-  | "Intervenção"
-  | "Conceito"
-  | "Palavra-chave"
-  | "Nota livre";
-
-export interface NotebookNote {
-  id: string;
-  titulo: string;
-  conteudo: string;
-  tag: NoteTag;
-  criadaEm: string;
-}
-
 export interface ChatTurn {
   id: string;
   role: "user" | "assistant";
@@ -165,7 +148,6 @@ export interface SavedNotebook {
   id: string;
   updatedAt: string;
   plano: EnemPlanoRedacao;
-  notes: NotebookNote[];
   chat: ChatTurn[];
 }
 

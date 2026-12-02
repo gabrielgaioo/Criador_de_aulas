@@ -1,7 +1,7 @@
 @echo off
 setlocal
 chcp 65001 >nul
-title Aula prof isa - Servidor Rede Local
+title EasyClasses - Servidor Rede Local
 
 cd /d "%~dp0"
 
@@ -29,7 +29,7 @@ for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-NetIPAdd
 
 cls
 echo ============================================================
-echo   Aula prof isa - Servidor acessivel na mesma rede (Wi-Fi/LAN)
+echo   EasyClasses - Servidor acessivel na mesma rede (Wi-Fi/LAN)
 echo ============================================================
 echo.
 echo   Neste computador:  http://localhost:3000

@@ -1,4 +1,4 @@
-# 00 — Arquitetura do Sistema (`Aula prof isa`)
+# 00 — Arquitetura do Sistema (`EasyClasses`)
 
 Status: **Aprovado**  
 Dono: `cto-architect` (`specs/00-architecture.md`, `specs/backlog.md`)  
@@ -8,10 +8,10 @@ Verificador: `qa-spec` (`tests/architecture/`)
 
 ## 1. Visão Geral, Escopo e Limites Operacionais
 
-A aplicação **Aula prof isa** transforma um tema de redação do ENEM em um roteiro de aula estruturado (palavras-chave, conceitos, mapa mental derivado, Introdução, D1, D2, Conclusão com os 5 elementos da Competência 5 e assistente contextual do caderno).
+A aplicação **EasyClasses** transforma um tema de redação do ENEM em um roteiro de aula estruturado (palavras-chave, conceitos, mapa mental derivado, Introdução, D1, D2, Conclusão com os 5 elementos da Competência 5 e assistente contextual do caderno).
 
-- **Escopo operacional:** ferramenta **single-user** para uso docente local ou em rede local confiável (`npm run dev` / `npm run dev:lan`), persistindo cadernos e notas no `localStorage` do navegador.
-- **Fora de escopo (Não-Objetivos desta fase):** autenticação multiusuário, banco de dados remoto, geração/exibição de imagens e exportação PDF/impressão (reservada para spec futura conforme o modelo real da professora).
+- **Escopo operacional:** ferramenta **single-user** para uso docente local ou em rede local confiável (`npm run dev` / `npm run dev:lan`), persistindo cadernos no `localStorage` do navegador.
+- **Fora de escopo (Não-Objetivos desta fase):** autenticação multiusuário, banco de dados remoto, geração/exibição de imagens, painel de notas fixadas, exportação Markdown e exportação PDF/impressão (reservada para spec futura conforme o modelo real da professora).
 - **Risco conhecido:** na ausência de login, quem acessa a URL na LAN compartilha a mesma chave `GEMINI_API_KEY` configurada no servidor; o app pressupõe rede confiável.
 
 Adotamos **Clean Architecture Pragmática** aliada a **Spec-Driven Development (SDD)** e **Isolamento de Contexto por Agente**.
@@ -41,7 +41,7 @@ enem-ia/
 │
 ├── src/
 │   ├── domain/                      # Núcleo puro TypeScript (zero frameworks/SDKs)
-│   │   ├── enem/                    # types.ts, validation.ts, pedagogy-audit.ts, mind-map.ts, export.ts
+│   │   ├── enem/                    # types.ts, validation.ts, pedagogy-audit.ts, mind-map.ts
 │   │   └── notebook/                # assistant.ts (assistente local grounded e helpers)
 │   │
 │   ├── application/                 # Casos de uso e portas (interfaces de provedores)

@@ -14,18 +14,24 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Aula prof isa — Redação ENEM",
+  title: "EasyClasses — Redação ENEM",
   description:
     "Workspace interativo para redação do ENEM: mapa mental, palavras-chave, conceitos, argumentos, repertórios e propostas de intervenção.",
 };
+
+const THEME_BOOT_SCRIPT = `(function(){try{if(localStorage.getItem("easyclasses:theme")==="light"){var r=document.documentElement;r.classList.remove("dark");r.classList.add("light");r.style.colorScheme="light"}}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
+      suppressHydrationWarning
       className={`${plusJakarta.variable} ${geistMono.variable} h-full dark antialiased`}
     >
-      <body className="min-h-full bg-[#0C0E12] text-zinc-100 flex flex-col selection:bg-indigo-500/30 selection:text-white">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      <body className="min-h-full bg-[var(--surface-canvas)] text-[var(--ink-primary)] flex flex-col selection:bg-indigo-500/30 selection:text-[var(--ink-primary)]">
         {children}
       </body>
     </html>

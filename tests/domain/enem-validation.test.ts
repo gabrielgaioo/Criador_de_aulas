@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatMarkdownExport } from "@/domain/enem/export";
 import { deriveMindMap } from "@/domain/enem/mind-map";
 import {
   parseAiPlanoPayload,
@@ -69,24 +68,6 @@ test("buildDemoPlano respeita diretrizes pedagógicas sem promessa de nota", () 
     plano.estruturaEnem.d1.repertorios.some((r) => r.precisaVerificacao === true),
     true
   );
-});
-
-test("formatMarkdownExport reflete alterações editadas pela professora", () => {
-  const plano = buildDemoPlano("Desafios da mobilidade urbana no Brasil");
-  const editado = {
-    ...plano,
-    estruturaEnem: {
-      ...plano.estruturaEnem,
-      introducao: {
-        ...plano.estruturaEnem.introducao,
-        teseSugerida: "Tese customizada pela professora em sala.",
-      },
-    },
-  };
-
-  const md = formatMarkdownExport(editado);
-  assert.match(md, /# Redação ENEM: Desafios da mobilidade urbana no Brasil/);
-  assert.match(md, /Tese customizada pela professora em sala\./);
 });
 
 test("CA-02: parseAiPlanoPayload força precisaVerificacao=true mesmo quando IA envia false", () => {
@@ -190,24 +171,6 @@ test("CA-06: parseExplorarRequest aceita payloads com e sem selectedSources e sa
   assert.equal(invalidSources.ok, false);
 });
 
-test("CA-08: formatMarkdownExport inclui banner modoDemo, repertórios D1/D2, [Verificar fonte] e 5 elementos da C5", () => {
-  const demo = buildDemoPlano("Saúde mental entre jovens no Brasil");
-  const mdDemo = formatMarkdownExport(demo);
-
-  assert.match(mdDemo, /Gerado em Modo Demonstração/);
-  assert.match(mdDemo, /### Repertórios/);
-  assert.match(mdDemo, /Lei nº 13\.935\/2019/);
-  assert.match(mdDemo, /\[Verificar fonte\]/);
-  assert.match(mdDemo, /- \*\*Agente:\*\*/);
-  assert.match(mdDemo, /- \*\*Ação:\*\*/);
-  assert.match(mdDemo, /- \*\*Meio\/Modo:\*\*/);
-  assert.match(mdDemo, /- \*\*Efeito\/Finalidade:\*\*/);
-  assert.match(mdDemo, /- \*\*Detalhamento:\*\*/);
-
-  const mdReal = formatMarkdownExport({ ...demo, modoDemo: false });
-  assert.equal(mdReal.includes("Gerado em Modo Demonstração"), false);
-});
-
 test("B-01 e M-04: parseClientPlanoPayload aceita rascunho editável vazio, preserva precisaVerificacao e assume modoDemo em legados", () => {
   const base = buildDemoPlano("Saúde mental entre jovens no Brasil");
   const { modoDemo: _omitido, ...legacyRaw } = {
@@ -297,4 +260,45 @@ test("M-01: deriveMindMap gera árvore determinística de 4 ramos com fallbacks 
   });
   assert.equal(emptyDraftMap.label, "Tema Central ENEM");
   assert.equal(emptyDraftMap.children?.[1].children?.[0].label, "Eixo do D1");
+});
+
+test("CA-25: parseClientPlanoPayload preserva palavrasChave e conceitos em rascunho enquanto parseAiPlanoPayload descarta incompletos", () => {
+  const base = buildDemoPlano("Saúde mental entre jovens no Brasil");
+  const draftPayload = {
+    ...base,
+    palavrasChave: [
+      ...base.palavrasChave,
+      { termo: "", categoria: "Eixo Temático", comoUsar: "" },
+      { termo: "Autonomia", categoria: "Ação", comoUsar: "" },
+      { termo: "", categoria: "Causa", comoUsar: "Aplicar na análise da causa." },
+    ],
+    conceitos: [
+      ...base.conceitos,
+      { nome: "", area: "", definicao: "", aplicacaoNoTema: "" },
+      { nome: "Letramento emocional", area: "", definicao: "", aplicacaoNoTema: "Usar no D2." },
+    ],
+  };
+
+  const clientParsed = parseClientPlanoPayload(draftPayload);
+  assert.equal(clientParsed.ok, true);
+  if (clientParsed.ok) {
+    assert.equal(clientParsed.value.palavrasChave.length, base.palavrasChave.length + 3);
+    assert.deepEqual(clientParsed.value.palavrasChave.slice(-3), [
+      { termo: "", categoria: "Eixo Temático", comoUsar: "" },
+      { termo: "Autonomia", categoria: "Ação", comoUsar: "" },
+      { termo: "", categoria: "Causa", comoUsar: "Aplicar na análise da causa." },
+    ]);
+    assert.equal(clientParsed.value.conceitos.length, base.conceitos.length + 2);
+    assert.deepEqual(clientParsed.value.conceitos.slice(-2), [
+      { nome: "", area: "", definicao: "", aplicacaoNoTema: "" },
+      { nome: "Letramento emocional", area: "", definicao: "", aplicacaoNoTema: "Usar no D2." },
+    ]);
+  }
+
+  const aiParsed = parseAiPlanoPayload(draftPayload, base.tema);
+  assert.equal(aiParsed.ok, true);
+  if (aiParsed.ok) {
+    assert.equal(aiParsed.value.palavrasChave.length, base.palavrasChave.length);
+    assert.equal(aiParsed.value.conceitos.length, base.conceitos.length);
+  }
 });

@@ -1,7 +1,6 @@
 import type {
   ChatTurn,
   EnemPlanoRedacao,
-  NotebookNote,
   SelectedSources,
 } from "../enem/types";
 
@@ -192,24 +191,12 @@ export function createTurnId(): string {
   return `turn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function createNoteId(): string {
-  return `note-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
-
-export function formatNotesExport(tema: string, notes: NotebookNote[]): string {
-  if (notes.length === 0) return "";
-  const body = notes
-    .map((n) => `### [${n.tag}] ${n.titulo}\n${n.conteudo}`)
-    .join("\n\n");
-  return `# Notas do Caderno — ${tema}\n\n${body}\n`;
-}
-
 export function buildInitialChat(plano: EnemPlanoRedacao): ChatTurn[] {
   return [
     {
       id: "welcome",
       role: "assistant",
-      content: `Caderno pronto para "${plano.tema}" (${plano.eixoTematico}). Estruturei Introdução, D1, D2, Conclusão com os 5 elementos da C5, mapa mental, palavras-chave e conceitos. Clique em qualquer item para fixar nas suas Notas ou pergunte abaixo.`,
+      content: `Caderno pronto para "${plano.tema}" (${plano.eixoTematico}). Estruturei Introdução, D1, D2, Conclusão com os 5 elementos da C5, mapa mental, palavras-chave e conceitos. Pergunte abaixo sobre qualquer bloco do caderno.`,
       citations: ["Recorte Temático", "Estrutura ENEM"],
     },
   ];

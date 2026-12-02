@@ -1,12 +1,40 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --surface-canvas: #0c0e12;
-  --surface-panel: #13161c;
-  --surface-card: #181c24;
-  --border-hairline: #232834;
+  --surface-panel: #12151b;
+  --surface-card: #151922;
+  --surface-elevated: #181c26;
+  --surface-input: #0f1218;
+  --surface-active: #1d222d;
+  --border-hairline: #1e232e;
+  --border-subtle: #232834;
   --ink-primary: #f4f5f7;
-  --ink-secondary: #9ca3af;
+  --ink-secondary: #a1a1aa;
+  --ink-muted: #71717a;
+  --line-connector: #323949;
+  --scroll-thumb: #2a303d;
+  --scroll-thumb-hover: #3b4354;
+  color-scheme: dark;
+}
+
+html.light {
+  --surface-canvas: #f6f7f9;
+  --surface-panel: #ffffff;
+  --surface-card: #ffffff;
+  --surface-elevated: #f1f4f8;
+  --surface-input: #ffffff;
+  --surface-active: #e8ecf2;
+  --border-hairline: #e4e7ec;
+  --border-subtle: #d4d9e2;
+  --ink-primary: #111827;
+  --ink-secondary: #4b5563;
+  --ink-muted: #6b7280;
+  --line-connector: #cbd5e1;
+  --scroll-thumb: #cbd5e1;
+  --scroll-thumb-hover: #94a3b8;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -30,10 +58,10 @@ body {
 }
 
 .studio-scroll::-webkit-scrollbar-thumb {
-  background: #2a303d;
+  background: var(--scroll-thumb);
   border-radius: 9999px;
 }
 
 .studio-scroll::-webkit-scrollbar-thumb:hover {
-  background: #3b4354;
+  background: var(--scroll-thumb-hover);
 }

@@ -24,4 +24,6 @@ Regras globais de fronteira:
 1. Nunca leia skills de outros papéis nem misture responsabilidades entre camadas.
 2. Nenhuma alteração de regra de negócio ou UI deve ser feita sem atualização prévia da respectiva spec em `specs/`.
 3. `@google/genai` só pode ser importado dentro de `src/infrastructure/ai/`.
+4. **CTO é estritamente orquestrador:** nenhum agente atuando como CTO escreve ou edita código em `src/`, `tests/` ou `scripts/`; toda programação e escrita de testes deve ser delegada aos subagentes especialistas correspondentes.
+5. **Padrão de subagentes (Modelo + Pstack):** subagentes especialistas (`domain-pedagogy`, `backend-ai`, `frontend-ui`, `qa-spec`) devem trabalhar sempre em **Opus 5.5** quando a superfície permitir seleção direta de modelo (ex.: `/swarm`), ou usando **`Model: "pro"`** em `invoke_subagent` (tier máximo disponível na ferramenta, evitando `flash`/`flash_lite`; usar `inherit` somente se a sessão principal já estiver em Opus 5.5), seguindo obrigatoriamente as boas práticas da **Pstack** (`subtract-before-you-add`, `fix-root-causes`, `boundary-discipline`, `test-behavior-not-implementation`, `type-system-discipline`, `no-comments`/`unslop` e `prove-it-works`).
 

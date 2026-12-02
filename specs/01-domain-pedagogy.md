@@ -23,7 +23,7 @@ Verificador: `qa-spec` (`tests/domain/`)
 ## 1. Princípios Pedagógicos Invioláveis (ENEM Oficial)
 
 ### RP-01 — Zero promessa de nota ou aprovação
-Nenhum plano gerado, validado ou exportado pode prometer pontuação ou aprovação.
+Nenhum plano gerado ou validado pode prometer pontuação ou aprovação.
 - Expressões proibidas (case-insensitive, ignorando acentos): `"garantir nota"`, `"nota 1000 garantida"`, `"200 pontos garantidos"`, `"gabaritar"`, `"aprovacao garantida"`.
 
 ### RP-02 — Rigor factual e verificação obrigatória (`precisaVerificacao`)
@@ -107,27 +107,18 @@ export interface PedagogyAuditResult {
 Todos os dados vindos de HTTP, IA ou `localStorage` retornam `ParseResult<T>`:
 - `parseGerarRequest(raw)`: exige `tema` string trimada entre **4** e **260** caracteres.
 - `parseAiPlanoPayload(raw, tema)`: valida estrutura obrigatória (`eixoTematico`, `recorteTematico`, `estruturaEnem` com `introducao`, `d1`, `d2`, `conclusao`), rejeitando strings vazias, normaliza enums com fallback seguro e aplica RP-02 para `precisaVerificacao`.
-- `parseClientPlanoPayload(raw)`: valida plano hidratado vindo de `localStorage` ou `/api/explorar`; é tolerante a strings vazias em campos editáveis pela professora durante a edição inline, preserva o booleano explícito `precisaVerificacao` após conferência docente (aplicando RP-02 apenas se omitido) e assume `modoDemo: true` quando ausente em cadernos legados.
+- `parseClientPlanoPayload(raw)`: valida plano hidratado vindo de `localStorage` ou `/api/explorar`; é tolerante a strings vazias em campos editáveis pela professora durante criação/edição inline (incluindo itens de `palavrasChave` com `termo`/`comoUsar` vazios e `conceitos` com `nome`/`area`/`definicao`/`aplicacaoNoTema` vazios, enquanto `parseAiPlanoPayload` mantém o descarte estrito de entradas incompletas vindas da IA), preserva o booleano explícito `precisaVerificacao` após conferência docente (aplicando RP-02 apenas se omitido) e assume `modoDemo: true` quando ausente em cadernos legados.
 - `parseExplorarRequest(raw)`: valida `pergunta` (2 a 500 caracteres), `plano` válido e campo opcional `selectedSources?: { keywords: string[]; concepts: string[] }` (retrocompatível quando omitido).
 
 ---
 
-## 4. Assistente Grounded e Exportação Markdown
+## 4. Assistente Grounded
 
 ### Assistente Grounded (`src/domain/notebook/assistant.ts`)
 - Assinatura evoluída: `buildGroundedReply(plano, question, selectedSources?)`.
 - Quando `selectedSources` for informado, respostas sobre vocabulário/conceitos ou resumo geral devem considerar **apenas** as palavras-chave (`termo`) e conceitos (`nome`) selecionados.
 - Se `selectedSources` estiver vazio (0 itens marcados), informar que nenhuma palavra-chave/conceito está marcado e responder usando apenas a estrutura principal (`Introdução`, `D1`, `D2`, `Conclusão`).
 - Toda resposta retorna `citations` não vazias indicando de quais blocos veio.
-
-### Exportação Markdown (`src/domain/enem/export.ts`)
-`formatMarkdownExport(plano)` deve gerar Markdown estruturado contendo:
-- Indicação explícita no cabeçalho quando `plano.modoDemo === true` (ex.: `> *Gerado em Modo Demonstração (conteúdo ilustrativo para aula)*`).
-- Tema, eixo temático e recorte temático.
-- Palavras-chave e conceitos.
-- Introdução (com repertório de abertura e tag `[Verificar fonte]` se `precisaVerificacao === true`).
-- D1 e D2 com ideia central, argumentos e **seus respectivos repertórios** (com tag `[Verificar fonte]` quando aplicável).
-- Conclusão com retomada, **cada proposta detalhando os 5 elementos da C5** (`Agente`, `Ação`, `Meio/Modo`, `Efeito`, `Detalhamento`) + parágrafo modelo, e frase de fechamento.
 
 ---
 
@@ -140,4 +131,3 @@ Todos os dados vindos de HTTP, IA ou `localStorage` retornam `ParseResult<T>`:
 - **CA-05 (RP-06):** Planos temáticos bem construídos (específicos e variados) retornam `passed: true` sem erros.
 - **CA-06 (Fronteira `/api/explorar`):** `parseExplorarRequest` aceita payloads com e sem `selectedSources` mantendo retrocompatibilidade e sanitizando arrays.
 - **CA-07 (Assistente Grounded):** `buildGroundedReply` respeita `selectedSources` quando fornecido, omitindo palavras-chave e conceitos desmarcados.
-- **CA-08 (Exportação Markdown):** `formatMarkdownExport` reflete edições da professora, inclui repertórios de D1/D2, sinaliza `[Verificar fonte]`, lista os 5 elementos da C5 e indica `modoDemo` quando ativo.

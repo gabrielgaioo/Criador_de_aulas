@@ -27,17 +27,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function readParsedString(value: unknown, allowEmpty: boolean): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!allowEmpty && trimmed.length === 0) return null;
+  return trimmed;
+}
+
 function readStringField(
   obj: Record<string, unknown>,
   key: string,
   path: string,
   allowEmpty = false
 ): ParseResult<string> {
-  const value = obj[key];
-  if (typeof value !== "string" || (!allowEmpty && value.trim().length === 0)) {
+  const value = readParsedString(obj[key], allowEmpty);
+  if (value === null) {
     return { ok: false, error: `Campo obrigatório ausente ou vazio: ${path}.${key}` };
   }
-  return { ok: true, value: value.trim() };
+  return { ok: true, value };
 }
 
 function readStringArray(value: unknown): string[] {
@@ -338,39 +345,46 @@ function parseConclusao(
   };
 }
 
-function parsePalavrasChave(raw: unknown): PalavraChave[] {
+function parsePalavrasChave(raw: unknown, mode: ParseMode): PalavraChave[] {
   if (!Array.isArray(raw)) return [];
+  const allowEmpty = mode === "client";
   const items: PalavraChave[] = [];
   for (const entry of raw) {
     if (!isRecord(entry)) continue;
-    if (typeof entry.termo !== "string" || !entry.termo.trim()) continue;
-    if (typeof entry.comoUsar !== "string" || !entry.comoUsar.trim()) continue;
+    const termo = readParsedString(entry.termo, allowEmpty);
+    const comoUsar = readParsedString(entry.comoUsar, allowEmpty);
+    if (termo === null || comoUsar === null) continue;
     items.push({
-      termo: entry.termo.trim(),
+      termo,
       categoria: parseEnum<PalavraChaveCategoria>(
         entry.categoria,
         PALAVRA_CHAVE_CATEGORIAS,
         "Eixo Temático"
       ),
-      comoUsar: entry.comoUsar.trim(),
+      comoUsar,
     });
   }
   return items;
 }
 
-function parseConceitos(raw: unknown): Conceito[] {
+function parseConceitos(raw: unknown, mode: ParseMode): Conceito[] {
   if (!Array.isArray(raw)) return [];
+  const allowEmpty = mode === "client";
   const items: Conceito[] = [];
   for (const entry of raw) {
     if (!isRecord(entry)) continue;
-    if (typeof entry.nome !== "string" || !entry.nome.trim()) continue;
-    if (typeof entry.definicao !== "string" || !entry.definicao.trim()) continue;
-    if (typeof entry.aplicacaoNoTema !== "string" || !entry.aplicacaoNoTema.trim()) continue;
+    const nome = readParsedString(entry.nome, allowEmpty);
+    const definicao = readParsedString(entry.definicao, allowEmpty);
+    const aplicacaoNoTema = readParsedString(entry.aplicacaoNoTema, allowEmpty);
+    if (nome === null || definicao === null || aplicacaoNoTema === null) continue;
+    const area = allowEmpty
+      ? readParsedString(entry.area, true) ?? ""
+      : readParsedString(entry.area, false) ?? "Ciências Humanas";
     items.push({
-      nome: entry.nome.trim(),
-      area: typeof entry.area === "string" && entry.area.trim() ? entry.area.trim() : "Ciências Humanas",
-      definicao: entry.definicao.trim(),
-      aplicacaoNoTema: entry.aplicacaoNoTema.trim(),
+      nome,
+      area,
+      definicao,
+      aplicacaoNoTema,
     });
   }
   return items;
@@ -445,8 +459,8 @@ function parsePlanoCore(
       tema,
       eixoTematico: eixoTematico.value,
       recorteTematico: recorteTematico.value,
-      palavrasChave: parsePalavrasChave(raw.palavrasChave),
-      conceitos: parseConceitos(raw.conceitos),
+      palavrasChave: parsePalavrasChave(raw.palavrasChave, mode),
+      conceitos: parseConceitos(raw.conceitos, mode),
       mapaMental: deriveMindMap(tema, estruturaEnem),
       estruturaEnem,
     },
