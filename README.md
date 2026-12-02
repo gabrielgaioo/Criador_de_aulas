@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Aula prof isa — Planejador de Redação ENEM AI
 
-## Getting Started
+Workspace interativo para professoras e alunos estruturarem temas de redação do ENEM: palavras-chave, conceitos, mapa mental, Introdução, Desenvolvimento 1 (D1), Desenvolvimento 2 (D2), Conclusão com os 5 elementos da Competência 5 e assistente contextual do caderno.
 
-First, run the development server:
+## Arquitetura e Spec-Driven Development (SDD)
+
+O projeto segue **Clean Architecture pragmática** e desenvolvimento orientado a especificações:
+
+- **`specs/`**: Fonte de verdade do projeto ([00-architecture.md](specs/00-architecture.md), [backlog.md](specs/backlog.md), além das specs de domínio, API e UX).
+- **`.agents/skills/`**: Instruções isoladas por papel (`cto-architect`, `domain-pedagogy`, `backend-ai`, `frontend-ui`, `qa-spec`), roteadas a partir de [AGENTS.md](AGENTS.md).
+- **`src/domain/`**: Tipos, validadores de fronteira, exportação Markdown e assistente grounded (TypeScript puro, sem frameworks ou SDKs).
+- **`src/application/`**: Casos de uso e portas (`LessonGeneratorPort`, `NotebookChatPort`).
+- **`src/infrastructure/`**: Adaptadores externos (`@google/genai` isolado em `ai/`, dados demo e `localStorage`).
+- **`src/features/`**: Interface modularizada (`home` e `workspace`).
+- **`src/app/`**: Shell fino do Next.js 16 App Router e adaptadores HTTP (`/api/gerar`, `/api/explorar`).
+
+## Configuração do Ambiente
+
+1. Instale as dependências:
+   ```bash
+   npm install
+   ```
+2. Para usar geração com IA real do Gemini no servidor, copie `.env.example` para `.env.local` e preencha sua chave:
+   ```bash
+   GEMINI_API_KEY=sua_chave_aqui
+   # Opcional: define o modelo Gemini utilizado (padrão: gemini-3.8-flash)
+   GEMINI_MODEL=gemini-3.8-flash
+   ```
+   Sem `GEMINI_API_KEY`, o servidor opera em modo demonstração local (`modoDemo: true`). Quando `GEMINI_MODEL` não é definido, o sistema utiliza `gemini-3.8-flash` por padrão (com fallback automático para variantes Flash disponíveis em picos `503`).
+
+## Scripts
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev       # Servidor de desenvolvimento local
+npm run dev:lan   # Servidor acessível na rede local (0.0.0.0:3000)
+npm test          # Suíte de testes (domínio, aplicação, workspace e fronteiras)
+npm run lint      # ESLint
+npx tsc --noEmit  # Checagem de tipos TypeScript
+npm run build     # Build de produção Next.js
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

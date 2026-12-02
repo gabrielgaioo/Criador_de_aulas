@@ -37,20 +37,3 @@ body {
 .studio-scroll::-webkit-scrollbar-thumb:hover {
   background: #3b4354;
 }
-
-@media print {
-  @page {
-    margin: 14mm;
-  }
-
-  html,
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-  }
-
-  .print-avoid-break {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-}

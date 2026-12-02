@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { buildDemoPlano } from "@/lib/demo-data";
-import { parseGerarRequest } from "@/lib/enem-validation";
-import { generateEnemPlanoWithGemini } from "@/lib/gemini-provider";
+import { generateLessonUseCase } from "@/application/generate-lesson";
+import { parseGerarRequest } from "@/domain/enem/validation";
+import { createGeminiLessonProvider } from "@/infrastructure/ai/gemini-lesson-provider";
+import { demoLessonProvider } from "@/infrastructure/demo/demo-lesson-provider";
 
 export async function POST(req: NextRequest) {
   let body: unknown;
@@ -22,12 +23,12 @@ export async function POST(req: NextRequest) {
   const { tema } = parsedRequest.value;
   const apiKey = process.env.GEMINI_API_KEY?.trim();
 
-  if (!apiKey) {
-    return NextResponse.json(buildDemoPlano(tema));
-  }
-
   try {
-    const outcome = await generateEnemPlanoWithGemini(tema, apiKey);
+    const outcome = await generateLessonUseCase(tema, {
+      aiGenerator: apiKey ? createGeminiLessonProvider(apiKey) : undefined,
+      demoGenerator: demoLessonProvider,
+    });
+
     if (!outcome.ok) {
       return NextResponse.json({ error: outcome.error }, { status: outcome.status });
     }

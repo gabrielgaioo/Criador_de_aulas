@@ -7,3 +7,21 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Roteador de Agentes (Isolamento de Contexto)
+
+Este projeto segue **Spec-Driven Development (SDD)** e isolamento de contexto por papel. Cada agente deve carregar **exclusivamente** a sua própria skill em `.agents/skills/<papel>/SKILL.md`, ler apenas a spec correspondente em `specs/` e editar somente os arquivos sob sua posse:
+
+| Papel | Skill exclusiva | Spec alvo | Arquivos sob posse |
+| :--- | :--- | :--- | :--- |
+| **CTO / Arquiteto** | `.agents/skills/cto-architect/SKILL.md` | `specs/00-architecture.md`, `specs/backlog.md` | Governança, ADRs, revisão transversal |
+| **Domínio & Pedagogia** | `.agents/skills/domain-pedagogy/SKILL.md` | `specs/01-domain-pedagogy.md` | `src/domain/` |
+| **Backend & IA** | `.agents/skills/backend-ai/SKILL.md` | `specs/02-api-contracts.md` | `src/application/`, `src/infrastructure/`, `src/app/api/` |
+| **Frontend & UX** | `.agents/skills/frontend-ui/SKILL.md` | `specs/03-workspace-ux.md` | `src/features/`, `src/app/` (exceto `api/`) |
+| **QA & Spec Verifier** | `.agents/skills/qa-spec/SKILL.md` | Spec alvo da entrega | `tests/`, `scripts/ts-loader.mjs` |
+
+Regras globais de fronteira:
+1. Nunca leia skills de outros papéis nem misture responsabilidades entre camadas.
+2. Nenhuma alteração de regra de negócio ou UI deve ser feita sem atualização prévia da respectiva spec em `specs/`.
+3. `@google/genai` só pode ser importado dentro de `src/infrastructure/ai/`.
+
