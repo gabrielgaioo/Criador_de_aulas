@@ -1,40 +1,41 @@
-# Aula prof isa — Planejador de Redação ENEM AI
+# Aula prof isa
 
-Workspace interativo para professoras e alunos estruturarem temas de redação do ENEM: palavras-chave, conceitos, mapa mental, Introdução, Desenvolvimento 1 (D1), Desenvolvimento 2 (D2), Conclusão com os 5 elementos da Competência 5 e assistente contextual do caderno.
+Planejador interativo de aulas de Redação ENEM com estrutura completa (Introdução, D1, D2 e Conclusão C5), mapa mental automático e assistente contextual.
 
-## Arquitetura e Spec-Driven Development (SDD)
+## Recursos
 
-O projeto segue **Clean Architecture pragmática** e desenvolvimento orientado a especificações:
+- **Roteiro ENEM completo:** palavras-chave, conceitos, tese, argumentos, repertórios diversificados e 2 propostas de intervenção com os 5 elementos da C5.
+- **Edição + Mapa Mental vivo:** edite qualquer bloco na tela com atualização automática do mapa mental e exportação em Markdown (`.md`).
+- **Fontes, Notas e Chat:** selecione palavras-chave e conceitos para filtrar o chat do caderno e fixe notas durante o preparo da aula.
+- **IA Gemini ou Modo Demo:** gera aulas reais via Gemini Flash (padrão `gemini-3.8-flash` com fallback automático em picos `503`) ou roda em modo demonstração local sem chave.
 
-- **`specs/`**: Fonte de verdade do projeto ([00-architecture.md](specs/00-architecture.md), [backlog.md](specs/backlog.md), além das specs de domínio, API e UX).
-- **`.agents/skills/`**: Instruções isoladas por papel (`cto-architect`, `domain-pedagogy`, `backend-ai`, `frontend-ui`, `qa-spec`), roteadas a partir de [AGENTS.md](AGENTS.md).
-- **`src/domain/`**: Tipos, validadores de fronteira, exportação Markdown e assistente grounded (TypeScript puro, sem frameworks ou SDKs).
-- **`src/application/`**: Casos de uso e portas (`LessonGeneratorPort`, `NotebookChatPort`).
-- **`src/infrastructure/`**: Adaptadores externos (`@google/genai` isolado em `ai/`, dados demo e `localStorage`).
-- **`src/features/`**: Interface modularizada (`home` e `workspace`).
-- **`src/app/`**: Shell fino do Next.js 16 App Router e adaptadores HTTP (`/api/gerar`, `/api/explorar`).
+## Como rodar
 
-## Configuração do Ambiente
-
-1. Instale as dependências:
+1. Instale as dependências e crie seu `.env` a partir do `.env.example`:
    ```bash
    npm install
    ```
-2. Para usar geração com IA real do Gemini no servidor, copie `.env.example` para `.env.local` e preencha sua chave:
-   ```bash
+   ```env
    GEMINI_API_KEY=sua_chave_aqui
-   # Opcional: define o modelo Gemini utilizado (padrão: gemini-3.8-flash)
-   GEMINI_MODEL=gemini-3.8-flash
+   # GEMINI_MODEL=gemini-3.8-flash
    ```
-   Sem `GEMINI_API_KEY`, o servidor opera em modo demonstração local (`modoDemo: true`). Quando `GEMINI_MODEL` não é definido, o sistema utiliza `gemini-3.8-flash` por padrão (com fallback automático para variantes Flash disponíveis em picos `503`).
+   *(Sem `GEMINI_API_KEY`, o app funciona automaticamente em **Modo Demo**.)*
 
-## Scripts
+2. Inicie o servidor:
+   ```bash
+   npm run dev       # Local (http://localhost:3000)
+   npm run dev:lan   # Rede local (Wi-Fi)
+   ```
+
+## Comandos úteis
 
 ```bash
-npm run dev       # Servidor de desenvolvimento local
-npm run dev:lan   # Servidor acessível na rede local (0.0.0.0:3000)
-npm test          # Suíte de testes (domínio, aplicação, workspace e fronteiras)
+npm test          # Suíte de testes
+npx tsc --noEmit  # Checagem TypeScript
 npm run lint      # ESLint
-npx tsc --noEmit  # Checagem de tipos TypeScript
-npm run build     # Build de produção Next.js
+npm run build     # Build de produção
 ```
+
+## Especificações & Arquitetura
+
+Projeto em **Next.js 16** + **Clean Architecture** guiado por especificações em [specs/](specs/): [Arquitetura](specs/00-architecture.md) · [Domínio](specs/01-domain-pedagogy.md) · [API & IA](specs/02-api-contracts.md) · [UX](specs/03-workspace-ux.md).
