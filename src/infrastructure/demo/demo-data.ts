@@ -1,11 +1,470 @@
 import { deriveMindMap } from "@/domain/enem/mind-map";
-import type { EnemPlanoRedacao } from "@/domain/enem/types";
+import {
+  PALAVRA_CHAVE_CATEGORIAS,
+  type EnemPlanoRedacao,
+  type PalavraChave,
+  type PalavraChaveCategoria,
+} from "@/domain/enem/types";
 
 function normalizeKey(text: string): string {
   return text
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+}
+
+interface KeywordTemplate {
+  categoria: PalavraChaveCategoria;
+  sinonimos: [string, string, string];
+  comoUsar: string;
+}
+
+const TITLE_STOPWORDS = new Set([
+  "a",
+  "o",
+  "as",
+  "os",
+  "um",
+  "uma",
+  "uns",
+  "umas",
+  "de",
+  "do",
+  "da",
+  "dos",
+  "das",
+  "em",
+  "no",
+  "na",
+  "nos",
+  "nas",
+  "por",
+  "pelo",
+  "pela",
+  "pelos",
+  "pelas",
+  "para",
+  "pra",
+  "com",
+  "sem",
+  "sob",
+  "sobre",
+  "entre",
+  "ate",
+  "apos",
+  "perante",
+  "contra",
+  "ante",
+  "diante",
+  "frente",
+  "e",
+  "ou",
+  "mas",
+  "que",
+  "como",
+  "ao",
+  "aos",
+  "num",
+  "numa",
+  "nuns",
+  "numas",
+  "seu",
+  "sua",
+  "seus",
+  "suas",
+  "este",
+  "esta",
+  "esse",
+  "essa",
+  "neste",
+  "nesta",
+  "nesse",
+  "nessa",
+  "deste",
+  "desta",
+  "desse",
+  "dessa",
+]);
+
+const MULTI_WORD_TITLE_EXPRESSIONS = new Set([
+  "saude mental",
+  "inteligencia artificial",
+  "pobreza menstrual",
+  "redes sociais",
+  "meio ambiente",
+  "educacao basica",
+  "ensino basico",
+  "ensino medio",
+  "saude publica",
+  "seguranca publica",
+  "trabalho infantil",
+  "trabalho domestico",
+  "inseguranca alimentar",
+  "mudancas climaticas",
+  "violencia urbana",
+  "violencia domestica",
+  "inclusao digital",
+  "exclusao digital",
+  "mobilidade urbana",
+  "desigualdade social",
+  "saude emocional",
+]);
+
+const KEYWORD_LEXICON: Record<string, KeywordTemplate> = {
+  desafios: {
+    categoria: "Causa",
+    sinonimos: ["Entraves estruturais", "Obstáculos persistentes", "Impasses sociais"],
+    comoUsar: "Empregue na Introdução e nos tópicos frasais para nomear barreiras concretas sem repetir a palavra do título.",
+  },
+  desafio: {
+    categoria: "Causa",
+    sinonimos: ["Entrave estrutural", "Obstáculo persistente", "Impasse social"],
+    comoUsar: "Use para contextualizar a complexidade do problema logo na abertura do texto.",
+  },
+  combate: {
+    categoria: "Ação",
+    sinonimos: ["Enfrentamento efetivo", "Mitigação estrutural", "Superação progressiva"],
+    comoUsar: "Aplique na tese e na Conclusão para sinalizar ações concretas de enfrentamento.",
+  },
+  enfrentamento: {
+    categoria: "Ação",
+    sinonimos: ["Combate efetivo", "Mitigação institucional", "Superação estrutural"],
+    comoUsar: "Utilize ao articular a tese com as propostas de intervenção da Competência 5.",
+  },
+  valorizacao: {
+    categoria: "Ação",
+    sinonimos: ["Reconhecimento social", "Promoção institucional", "Fortalecimento público"],
+    comoUsar: "Use para defender políticas públicas de reconhecimento e prioridade orçamentária.",
+  },
+  impactos: {
+    categoria: "Consequência",
+    sinonimos: ["Desdobramentos sociais", "Repercussões estruturais", "Reflexos cotidianos"],
+    comoUsar: "Empregue nos fechamentos de D1 e D2 para evidenciar consequências práticas.",
+  },
+  impacto: {
+    categoria: "Consequência",
+    sinonimos: ["Desdobramento social", "Repercussão estrutural", "Reflexo cotidiano"],
+    comoUsar: "Utilize para destacar os efeitos imediatos e de longo prazo do tema.",
+  },
+  efeitos: {
+    categoria: "Consequência",
+    sinonimos: ["Consequências diretas", "Desdobramentos sociais", "Repercussões práticas"],
+    comoUsar: "Aplique na análise das consequências dos argumentos em D1 e D2.",
+  },
+  brasil: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Território nacional", "Cenário brasileiro", "Sociedade brasileira"],
+    comoUsar: "Alterne essas expressões para situar o recorte nacional com precisão e coesão.",
+  },
+  brasileira: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Nacional", "Do país", "Do contexto brasileiro"],
+    comoUsar: "Use para evitar repetição do adjetivo pátrio ao longo dos quatro parágrafos.",
+  },
+  brasileiro: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Nacional", "Do país", "Do contexto brasileiro"],
+    comoUsar: "Substitua em retomadas anafóricas para manter variedade lexical.",
+  },
+  "saude mental": {
+    categoria: "Eixo Temático",
+    sinonimos: ["Bem-estar psíquico", "Equilíbrio emocional", "Integridade psicológica"],
+    comoUsar: "Recorte central da proposta; varie entre os sinônimos na Introdução, no D2 e na Conclusão.",
+  },
+  saude: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Bem-estar integral", "Assistência sanitária", "Cuidado clínico e preventivo"],
+    comoUsar: "Relacione ao direito constitucional previsto no artigo 196 da Constituição.",
+  },
+  mental: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Psíquico", "Emocional", "Psicológico"],
+    comoUsar: "Empregue como modificador preciso ao tratar de prevenção e acolhimento.",
+  },
+  ansiedade: {
+    categoria: "Consequência",
+    sinonimos: ["Adoecimento ansioso", "Sobrecarga psíquica", "Tensão emocional crônica"],
+    comoUsar: "Use no D2 para caracterizar quadros emocionais agravados por pressões sociais.",
+  },
+  depressao: {
+    categoria: "Consequência",
+    sinonimos: ["Adoecimento depressivo", "Esgotamento afetivo", "Sofrimento psíquico severo"],
+    comoUsar: "Articule à necessidade de expansão dos CAPS e do atendimento preventivo.",
+  },
+  jovens: {
+    categoria: "Eixo Temático",
+    sinonimos: ["População juvenil", "Faixa etária jovem", "Adolescentes e jovens adultos"],
+    comoUsar: "Delimite o grupo social afetado alternando essas expressões no D1 e no D2.",
+  },
+  juventude: {
+    categoria: "Eixo Temático",
+    sinonimos: ["População jovem", "Segmento juvenil", "Adolescentes e jovens adultos"],
+    comoUsar: "Use para manter precisão demográfica sem repetir o termo do enunciado.",
+  },
+  adolescentes: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Público infantojuvenil", "Estudantes jovens", "Faixa etária adolescente"],
+    comoUsar: "Conecte às medidas de escuta escolar e proteção prevista no ECA.",
+  },
+  "inteligencia artificial": {
+    categoria: "Eixo Temático",
+    sinonimos: ["Sistemas algorítmicos", "Automação inteligente", "Tecnologias generativas"],
+    comoUsar: "Varie essas expressões ao discutir infraestrutura no D1 e autonomia no D2.",
+  },
+  ia: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Inteligência artificial", "Ferramentas algorítmicas", "Sistemas automatizados"],
+    comoUsar: "Prefira formas por extenso e sinônimos formais em norma culta ao longo da redação.",
+  },
+  educacao: {
+    categoria: "Ação",
+    sinonimos: ["Processo formativo", "Rede de ensino", "Formação escolar"],
+    comoUsar: "Conecte à responsabilidade do MEC, à escola pública e à formação cidadã.",
+  },
+  "educacao basica": {
+    categoria: "Eixo Temático",
+    sinonimos: ["Ensino fundamental e médio", "Rede escolar básica", "Formação escolar inicial"],
+    comoUsar: "Situe o recorte educacional nas propostas voltadas às secretarias de ensino.",
+  },
+  tecnologia: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Recursos digitais", "Ferramentas informacionais", "Inovação tecnológica"],
+    comoUsar: "Diferencie o acesso material aos equipamentos do letramento digital crítico.",
+  },
+  tecnologias: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Recursos digitais", "Ferramentas informacionais", "Dispositivos contemporâneos"],
+    comoUsar: "Use para retomar o papel mediador das ferramentas sem determinismo técnico.",
+  },
+  "pobreza menstrual": {
+    categoria: "Causa",
+    sinonimos: [
+      "Precariedade menstrual",
+      "Vulnerabilidade na higiene menstrual",
+      "Privação de insumos menstruais",
+    ],
+    comoUsar: "Nomeie o problema central com rigor sanitário e social desde a Introdução.",
+  },
+  pobreza: {
+    categoria: "Causa",
+    sinonimos: ["Vulnerabilidade socioeconômica", "Privação material", "Carência estrutural"],
+    comoUsar: "Relacione à desigualdade de renda e à ausência de políticas públicas básicas.",
+  },
+  menstrual: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Ligado à saúde menstrual", "De higiene íntima", "Do ciclo menstrual"],
+    comoUsar: "Empregue para manter precisão sanitária ao tratar de dignidade e saúde pública.",
+  },
+  "redes sociais": {
+    categoria: "Causa",
+    sinonimos: ["Plataformas digitais", "Ambientes virtuais interativos", "Mídias conectadas"],
+    comoUsar: "Analise a influência algorítmica e a exposição contínua no desenvolvimento.",
+  },
+  "meio ambiente": {
+    categoria: "Eixo Temático",
+    sinonimos: ["Equilíbrio ecológico", "Patrimônio ambiental", "Sustentabilidade socioambiental"],
+    comoUsar: "Articule preservação ecológica e responsabilidade estatal na redação.",
+  },
+  inclusao: {
+    categoria: "Ação",
+    sinonimos: ["Integração equitativa", "Democratização do acesso", "Inserção social"],
+    comoUsar: "Use para defender políticas de equiparação de oportunidades.",
+  },
+  exclusao: {
+    categoria: "Consequência",
+    sinonimos: ["Marginalização estrutural", "Segregação socioeconômica", "Afastamento de direitos"],
+    comoUsar: "Empregue no fechamento argumentativo para evidenciar o custo social do problema.",
+  },
+  desigualdade: {
+    categoria: "Causa",
+    sinonimos: ["Assimetria socioeconômica", "Disparidade estrutural", "Fosso social"],
+    comoUsar: "Aplique no D1 para vincular o recorte temático à distribuição desigual de recursos.",
+  },
+  violencia: {
+    categoria: "Causa",
+    sinonimos: ["Agressão estrutural", "Hostilidade sistemática", "Violação de direitos"],
+    comoUsar: "Analise suas raízes institucionais e culturais sem naturalizá-la.",
+  },
+  invisibilidade: {
+    categoria: "Consequência",
+    sinonimos: ["Silenciamento social", "Apagamento público", "Negligência coletiva"],
+    comoUsar: "Use no D2 para mostrar como grupos afetados permanecem fora da agenda pública.",
+  },
+  persistencia: {
+    categoria: "Consequência",
+    sinonimos: ["Continuidade histórica", "Manutenção estrutural", "Permanência do impasse"],
+    comoUsar: "Destaque na Introdução o caráter histórico e não pontual da questão.",
+  },
+  caminhos: {
+    categoria: "Ação",
+    sinonimos: ["Estratégias estruturais", "Diretrizes públicas", "Alternativas viáveis"],
+    comoUsar: "Conecte a tese diretamente às propostas de intervenção da Conclusão.",
+  },
+  democratizacao: {
+    categoria: "Ação",
+    sinonimos: ["Universalização do acesso", "Ampliação equitativa", "Socialização de direitos"],
+    comoUsar: "Empregue na tese e na C5 para exigir alcance territorial e socioeconômico.",
+  },
+  acesso: {
+    categoria: "Ação",
+    sinonimos: ["Ingresso equitativo", "Disponibilidade efetiva", "Alcance universal"],
+    comoUsar: "Use para contrastar previsão legal e disponibilidade prática do serviço.",
+  },
+  trabalho: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Atividade laboral", "Inserção produtiva", "Relações trabalhistas"],
+    comoUsar: "Delimite as condições socioeconômicas associadas ao mundo do trabalho.",
+  },
+  mulher: {
+    categoria: "Eixo Temático",
+    sinonimos: ["População feminina", "Cidadãs brasileiras", "Sujeito feminino"],
+    comoUsar: "Alterne essas expressões para evitar repetições nos parágrafos de desenvolvimento.",
+  },
+  mulheres: {
+    categoria: "Eixo Temático",
+    sinonimos: ["População feminina", "Cidadãs brasileiras", "Segmento feminino"],
+    comoUsar: "Varie ao analisar desigualdades de gênero e políticas de proteção.",
+  },
+  idosos: {
+    categoria: "Eixo Temático",
+    sinonimos: ["População idosa", "Pessoa idosa", "Faixa etária longeva"],
+    comoUsar: "Articule às garantias do Estatuto da Pessoa Idosa e à seguridade social.",
+  },
+  sociedade: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Corpo social", "Coletividade brasileira", "Esfera pública"],
+    comoUsar: "Empregue no D2 ao examinar comportamentos coletivos e valores culturais.",
+  },
+  contemporaneo: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Atual", "Da atualidade", "Do século XXI"],
+    comoUsar: "Situe temporalmente o debate logo na contextualização inicial.",
+  },
+  contemporanea: {
+    categoria: "Eixo Temático",
+    sinonimos: ["Atual", "Da atualidade", "Do século XXI"],
+    comoUsar: "Situe o recorte temporal sem recorrer a generalizações vazias.",
+  },
+};
+
+function capitalizeFirst(text: string): string {
+  if (!text) return text;
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+function buildFallbackKeywordTemplate(
+  termo: string,
+  categoria: PalavraChaveCategoria
+): KeywordTemplate {
+  const lower = termo.toLowerCase();
+  switch (categoria) {
+    case "Causa":
+      return {
+        categoria,
+        sinonimos: [
+          `Fator associado a ${lower}`,
+          `Condicionante de ${lower}`,
+          `Aspecto determinante de ${lower}`,
+        ],
+        comoUsar: `Use para contextualizar fatores estruturais ligados a "${termo}" sem repetir a palavra do título.`,
+      };
+    case "Consequência":
+      return {
+        categoria,
+        sinonimos: [
+          `Desdobramento ligado a ${lower}`,
+          `Repercussão social de ${lower}`,
+          `Reflexo direto de ${lower}`,
+        ],
+        comoUsar: `Empregue nos fechamentos de D1 e D2 para evidenciar impactos concretos relacionados a "${termo}".`,
+      };
+    case "Ação":
+      return {
+        categoria,
+        sinonimos: [
+          `Enfrentamento voltado a ${lower}`,
+          `Medida pública para ${lower}`,
+          `Diretriz institucional sobre ${lower}`,
+        ],
+        comoUsar: `Retome na tese e na Conclusão para articular soluções práticas ligadas a "${termo}".`,
+      };
+    case "Eixo Temático":
+    default:
+      return {
+        categoria: "Eixo Temático",
+        sinonimos: [
+          `Recorte temático de ${lower}`,
+          `Dimensão social de ${lower}`,
+          `Esfera relacionada a ${lower}`,
+        ],
+        comoUsar: `Recorte literal do título; alterne com as expressões equivalentes para manter coesão lexical.`,
+      };
+  }
+}
+
+function buildTitlePalavrasChave(
+  tema: string,
+  fallbacks: PalavraChave[]
+): PalavraChave[] {
+  const rawTokens = tema.match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) ?? [];
+  const extracted: string[] = [];
+  const seen = new Set<string>();
+
+  for (let i = 0; i < rawTokens.length; i++) {
+    const current = rawTokens[i];
+    const currentNorm = normalizeKey(current);
+    const next = rawTokens[i + 1];
+
+    if (next) {
+      const bigramNorm = `${currentNorm} ${normalizeKey(next)}`;
+      if (MULTI_WORD_TITLE_EXPRESSIONS.has(bigramNorm)) {
+        const phrase = `${capitalizeFirst(current)} ${next.toLowerCase()}`;
+        if (!seen.has(bigramNorm)) {
+          seen.add(bigramNorm);
+          extracted.push(phrase);
+        }
+        i += 1;
+        continue;
+      }
+    }
+
+    if (TITLE_STOPWORDS.has(currentNorm) || currentNorm.length < 2) {
+      continue;
+    }
+
+    if (!seen.has(currentNorm)) {
+      seen.add(currentNorm);
+      extracted.push(capitalizeFirst(current));
+    }
+  }
+
+  const items: PalavraChave[] = extracted.slice(0, 6).map((termo, index) => {
+    const key = normalizeKey(termo);
+    const entry =
+      KEYWORD_LEXICON[key] ??
+      buildFallbackKeywordTemplate(
+        termo,
+        PALAVRA_CHAVE_CATEGORIAS[index % PALAVRA_CHAVE_CATEGORIAS.length]
+      );
+
+    return {
+      termo,
+      categoria: entry.categoria,
+      sinonimos: [...entry.sinonimos],
+      comoUsar: entry.comoUsar,
+    };
+  });
+
+  for (const fallback of fallbacks) {
+    if (items.length >= 3) break;
+    const key = normalizeKey(fallback.termo);
+    if (!seen.has(key)) {
+      seen.add(key);
+      items.push(fallback);
+    }
+  }
+
+  return items;
 }
 
 function finalizeDemoPlano(raw: Omit<EnemPlanoRedacao, "mapaMental">): EnemPlanoRedacao {
@@ -15,6 +474,33 @@ function finalizeDemoPlano(raw: Omit<EnemPlanoRedacao, "mapaMental">): EnemPlano
   };
 }
 
+const SAUDE_MENTAL_FALLBACK_KEYWORDS: PalavraChave[] = [
+  {
+    termo: "Desafios",
+    categoria: "Causa",
+    sinonimos: ["Entraves estruturais", "Obstáculos persistentes", "Impasses sociais"],
+    comoUsar: "Empregue na Introdução e nos tópicos frasais para nomear barreiras concretas sem repetir o termo.",
+  },
+  {
+    termo: "Saúde mental",
+    categoria: "Eixo Temático",
+    sinonimos: ["Bem-estar psíquico", "Equilíbrio emocional", "Integridade psicológica"],
+    comoUsar: "Recorte central do tema; alterne com os sinônimos na Introdução, no D2 e na Conclusão.",
+  },
+  {
+    termo: "Jovens",
+    categoria: "Eixo Temático",
+    sinonimos: ["População juvenil", "Faixa etária jovem", "Adolescentes e jovens adultos"],
+    comoUsar: "Delimita o público-alvo da análise; use as variações para manter precisão demográfica.",
+  },
+  {
+    termo: "Brasil",
+    categoria: "Eixo Temático",
+    sinonimos: ["Território nacional", "Cenário brasileiro", "Sociedade brasileira"],
+    comoUsar: "Alterne essas expressões para situar o recorte nacional com precisão e coesão.",
+  },
+];
+
 function buildSaudeMentalPlano(tema: string): EnemPlanoRedacao {
   return finalizeDemoPlano({
     tema,
@@ -22,38 +508,7 @@ function buildSaudeMentalPlano(tema: string): EnemPlanoRedacao {
     recorteTematico:
       "Análise dos obstáculos estruturais e culturais que dificultam o cuidado com a saúde mental de jovens brasileiros, considerando pressão digital, estigma e cobertura insuficiente da rede pública.",
     modoDemo: true,
-    palavrasChave: [
-      {
-        termo: "Hiperconectividade",
-        categoria: "Causa",
-        comoUsar: "Use no D2 para abordar a exposição constante às redes sociais e a comparação estética e produtiva.",
-      },
-      {
-        termo: "Estigma psicossocial",
-        categoria: "Causa",
-        comoUsar: "Aplique na Introdução ou D2 para mostrar como o preconceito silencia a busca por acompanhamento.",
-      },
-      {
-        termo: "Rede de Atenção Psicossocial (RAPS)",
-        categoria: "Ação",
-        comoUsar: "Cite no D1 (lacuna de acesso) e retome na Conclusão como estrutura pública a ser ampliada.",
-      },
-      {
-        termo: "Sociedade do cansaço",
-        categoria: "Eixo Temático",
-        comoUsar: "Conceito-chave para explicar a autoexploração por desempenho acadêmico e profissional precoce.",
-      },
-      {
-        termo: "Adoecimento silencioso",
-        categoria: "Consequência",
-        comoUsar: "Empregue para sintetizar quadros de ansiedade e depressão sem diagnóstico oportuno.",
-      },
-      {
-        termo: "Acolhimento interdisciplinar",
-        categoria: "Ação",
-        comoUsar: "Utilize na Conclusão para integrar escolas, famílias e equipes multiprofissionais do SUS.",
-      },
-    ],
+    palavrasChave: buildTitlePalavrasChave(tema, SAUDE_MENTAL_FALLBACK_KEYWORDS),
     conceitos: [
       {
         nome: "Sociedade do Cansaço",
@@ -235,6 +690,33 @@ function buildSaudeMentalPlano(tema: string): EnemPlanoRedacao {
   });
 }
 
+const IA_EDUCACAO_FALLBACK_KEYWORDS: PalavraChave[] = [
+  {
+    termo: "Impactos",
+    categoria: "Consequência",
+    sinonimos: ["Desdobramentos sociais", "Repercussões estruturais", "Reflexos cotidianos"],
+    comoUsar: "Empregue nos fechamentos de D1 e D2 para evidenciar consequências práticas.",
+  },
+  {
+    termo: "Inteligência artificial",
+    categoria: "Eixo Temático",
+    sinonimos: ["Sistemas algorítmicos", "Automação inteligente", "Tecnologias generativas"],
+    comoUsar: "Varie essas expressões ao discutir infraestrutura no D1 e autonomia no D2.",
+  },
+  {
+    termo: "Educação",
+    categoria: "Ação",
+    sinonimos: ["Processo formativo", "Rede de ensino", "Formação escolar"],
+    comoUsar: "Conecte à responsabilidade do MEC, à escola pública e à formação cidadã.",
+  },
+  {
+    termo: "Desafios",
+    categoria: "Causa",
+    sinonimos: ["Entraves estruturais", "Obstáculos persistentes", "Impasses sociais"],
+    comoUsar: "Empregue na Introdução e nos tópicos frasais para nomear barreiras concretas.",
+  },
+];
+
 function buildIaEducacaoPlano(tema: string): EnemPlanoRedacao {
   return finalizeDemoPlano({
     tema,
@@ -242,38 +724,7 @@ function buildIaEducacaoPlano(tema: string): EnemPlanoRedacao {
     recorteTematico:
       "Equilíbrio entre o potencial pedagógico da inteligência artificial e os riscos de ampliação da desigualdade digital, plágio acrítico e precarização da mediação docente no Brasil.",
     modoDemo: true,
-    palavrasChave: [
-      {
-        termo: "Letramento digital crítico",
-        categoria: "Ação",
-        comoUsar: "Essencial no D2 e na Conclusão para defender o uso ético e reflexivo da IA em vez da proibição simples.",
-      },
-      {
-        termo: "Abismo socioeconômico digital",
-        categoria: "Causa",
-        comoUsar: "Use no D1 para mostrar como escolas sem conectividade ficam à margem das inovações.",
-      },
-      {
-        termo: "Mediação docente",
-        categoria: "Eixo Temático",
-        comoUsar: "Destaque que a tecnologia complementa, mas não substitui o papel formativo do professor.",
-      },
-      {
-        termo: "Dependência cognitiva",
-        categoria: "Consequência",
-        comoUsar: "Empregue no D2 para explicar a perda de autonomia intelectual quando a IA faz a tarefa pelo estudante.",
-      },
-      {
-        termo: "Viés algorítmico",
-        categoria: "Causa",
-        comoUsar: "Aplique para discutir erros factuais e reprodução de preconceitos em ferramentas automatizadas.",
-      },
-      {
-        termo: "Democratização tecnológica",
-        categoria: "Ação",
-        comoUsar: "Retome na Conclusão ao propor infraestrutura pública e formação continuada de professores.",
-      },
-    ],
+    palavrasChave: buildTitlePalavrasChave(tema, IA_EDUCACAO_FALLBACK_KEYWORDS),
     conceitos: [
       {
         nome: "Pedagogia da Autonomia",
@@ -455,6 +906,27 @@ function buildIaEducacaoPlano(tema: string): EnemPlanoRedacao {
   });
 }
 
+const GENERIC_FALLBACK_KEYWORDS: PalavraChave[] = [
+  {
+    termo: "Desafios",
+    categoria: "Causa",
+    sinonimos: ["Entraves estruturais", "Obstáculos persistentes", "Impasses sociais"],
+    comoUsar: "Empregue na Introdução e nos tópicos frasais para nomear barreiras concretas sem repetir o termo.",
+  },
+  {
+    termo: "Sociedade",
+    categoria: "Eixo Temático",
+    sinonimos: ["Corpo social", "Coletividade brasileira", "Esfera pública"],
+    comoUsar: "Use no D2 para analisar comportamentos coletivos, valores culturais e responsabilidade social.",
+  },
+  {
+    termo: "Brasil",
+    categoria: "Eixo Temático",
+    sinonimos: ["Território nacional", "Cenário brasileiro", "Sociedade brasileira"],
+    comoUsar: "Alterne essas expressões para situar o recorte nacional com precisão e coesão.",
+  },
+];
+
 function buildGenericDemoPlano(tema: string): EnemPlanoRedacao {
   const temaCurto = tema.length > 48 ? `${tema.slice(0, 45)}...` : tema;
   return finalizeDemoPlano({
@@ -462,38 +934,7 @@ function buildGenericDemoPlano(tema: string): EnemPlanoRedacao {
     eixoTematico: "Sociedade, Políticas Públicas e Cidadania",
     recorteTematico: `Análise crítica das causas estruturais e dos impactos sociais relacionados a "${tema}" no contexto brasileiro contemporâneo.`,
     modoDemo: true,
-    palavrasChave: [
-      {
-        termo: "Invisibilidade social",
-        categoria: "Consequência",
-        comoUsar: "Utilize na Introdução ou no D2 para mostrar como o problema é naturalizado e afastado do debate público.",
-      },
-      {
-        termo: "Lacuna estatal",
-        categoria: "Causa",
-        comoUsar: "Empregue no D1 para apontar a ausência ou ineficiência de políticas públicas preventivas e fiscalização.",
-      },
-      {
-        termo: "Marginalização socioeconômica",
-        categoria: "Consequência",
-        comoUsar: "Conecte ao impacto desigual do tema sobre populações vulneráveis.",
-      },
-      {
-        termo: "Conscientização educacional e midiática",
-        categoria: "Ação",
-        comoUsar: "Use na Conclusão como meio/modo de transformar comportamentos e fortalecer a cidadania.",
-      },
-      {
-        termo: "Dignidade da pessoa humana",
-        categoria: "Eixo Temático",
-        comoUsar: "Retome na tese e na conclusão como princípio constitucional violado pelo problema.",
-      },
-      {
-        termo: "Estigma sociocultural",
-        categoria: "Causa",
-        comoUsar: "Aplique no D2 para explicar preconceitos históricos que dificultam a superação do impasse.",
-      },
-    ],
+    palavrasChave: buildTitlePalavrasChave(tema, GENERIC_FALLBACK_KEYWORDS),
     conceitos: [
       {
         nome: "Cidadania de Papel",

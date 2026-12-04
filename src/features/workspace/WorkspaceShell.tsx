@@ -18,6 +18,7 @@ import { parseClientPlanoPayload } from "@/domain/enem/validation";
 import { buildGroundedReply, createTurnId } from "@/domain/notebook/assistant";
 import { loadSavedNotebooks, persistSavedNotebooks } from "@/infrastructure/storage/notebook-storage";
 import { HomeIdleView, HomeLoadingView } from "@/features/home/HomeView";
+import { ApiTestButton } from "@/features/workspace/components/ApiTestButton";
 import { EnemStructureView } from "@/features/workspace/components/EnemStructureView";
 import { MindMap } from "@/features/workspace/components/MindMap";
 import { NotebookChatBar } from "@/features/workspace/components/NotebookChatBar";
@@ -273,6 +274,7 @@ export function WorkspaceShell() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <ApiTestButton />
           <ThemeToggle />
 
           <button

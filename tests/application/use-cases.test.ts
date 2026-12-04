@@ -145,11 +145,11 @@ test("CA-15: exploreNotebookUseCase propaga selectedSources para aiChat e fallba
         },
       },
     },
-    { keywords: ["Hiperconectividade"], concepts: [] }
+    { keywords: ["Saúde mental"], concepts: [] }
   );
 
   assert.deepEqual(capturedSelected, {
-    keywords: ["Hiperconectividade"],
+    keywords: ["Saúde mental"],
     concepts: [],
   });
 
@@ -157,8 +157,8 @@ test("CA-15: exploreNotebookUseCase propaga selectedSources para aiChat e fallba
     "Quais palavras-chave e conceitos devo usar?",
     plano,
     {},
-    { keywords: ["Hiperconectividade"], concepts: [] }
+    { keywords: ["Saúde mental"], concepts: [] }
   );
-  assert.match(fallbackReply.content, /Hiperconectividade/);
-  assert.equal(fallbackReply.content.includes("Estigma psicossocial"), false);
+  assert.match(fallbackReply.content, /Saúde mental/);
+  assert.equal(fallbackReply.content.includes("Jovens"), false);
 });

@@ -7,14 +7,14 @@ test("CA-07: buildGroundedReply respeita selectedSources parciais omitindo itens
   const plano = buildDemoPlano("Saúde mental entre jovens no Brasil");
 
   const reply = buildGroundedReply(plano, "Quais palavras-chave e conceitos devo usar?", {
-    keywords: ["Hiperconectividade"],
+    keywords: ["Saúde mental"],
     concepts: ["Sociedade do Cansaço"],
   });
 
-  assert.match(reply.content, /Hiperconectividade/);
+  assert.match(reply.content, /Saúde mental/);
   assert.match(reply.content, /Sociedade do Cansaço/);
-  assert.equal(reply.content.includes("Estigma psicossocial"), false);
-  assert.equal(reply.content.includes("Estigma Social"), false);
+  assert.equal(reply.content.includes("Jovens"), false);
+  assert.equal(reply.content.includes("Saúde como Direito Social Integral"), false);
   assert.equal(reply.citations.length > 0, true);
 });
 
@@ -27,7 +27,8 @@ test("CA-07: buildGroundedReply informa quando nenhuma fonte está marcada e usa
   });
 
   assert.match(reply.content, /Nenhuma palavra-chave ou conceito está marcado/i);
-  assert.equal(reply.content.includes("Hiperconectividade"), false);
+  assert.equal(reply.content.includes("Palavras-chave:"), false);
+  assert.equal(reply.content.includes("Conceitos-chave:"), false);
   assert.equal(reply.content.includes("Byung-Chul Han"), false);
   assert.deepEqual(reply.citations, ["Introdução", "D1", "D2", "Conclusão"]);
 });
@@ -36,7 +37,7 @@ test("CA-07: buildGroundedReply mantém comportamento padrão quando selectedSou
   const plano = buildDemoPlano("Saúde mental entre jovens no Brasil");
   const reply = buildGroundedReply(plano, "Quais palavras-chave devo usar?");
 
-  assert.match(reply.content, /Hiperconectividade/);
+  assert.match(reply.content, /Saúde mental/);
   assert.match(reply.content, /Sociedade do Cansaço/);
   assert.equal(reply.citations.includes("Palavras-chave"), true);
 });

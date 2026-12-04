@@ -284,9 +284,9 @@ test("CA-25: parseClientPlanoPayload preserva palavrasChave e conceitos em rascu
   if (clientParsed.ok) {
     assert.equal(clientParsed.value.palavrasChave.length, base.palavrasChave.length + 3);
     assert.deepEqual(clientParsed.value.palavrasChave.slice(-3), [
-      { termo: "", categoria: "Eixo Temático", comoUsar: "" },
-      { termo: "Autonomia", categoria: "Ação", comoUsar: "" },
-      { termo: "", categoria: "Causa", comoUsar: "Aplicar na análise da causa." },
+      { termo: "", categoria: "Eixo Temático", sinonimos: [], comoUsar: "" },
+      { termo: "Autonomia", categoria: "Ação", sinonimos: [], comoUsar: "" },
+      { termo: "", categoria: "Causa", sinonimos: [], comoUsar: "Aplicar na análise da causa." },
     ]);
     assert.equal(clientParsed.value.conceitos.length, base.conceitos.length + 2);
     assert.deepEqual(clientParsed.value.conceitos.slice(-2), [
@@ -300,5 +300,69 @@ test("CA-25: parseClientPlanoPayload preserva palavrasChave e conceitos em rascu
   if (aiParsed.ok) {
     assert.equal(aiParsed.value.palavrasChave.length, base.palavrasChave.length);
     assert.equal(aiParsed.value.conceitos.length, base.conceitos.length);
+  }
+});
+
+test("CA-18 e CA-27: parseAiPlanoPayload e parseClientPlanoPayload preservam sinonimos e retornam [] em caderno legado sem sinonimos", () => {
+  const base = buildDemoPlano("Desafios para o combate à pobreza menstrual no Brasil");
+  const aiInput = {
+    ...base,
+    palavrasChave: [
+      {
+        termo: "Pobreza menstrual",
+        categoria: "Causa",
+        sinonimos: [
+          "  Precariedade menstrual  ",
+          "Vulnerabilidade na higiene menstrual",
+          "precariedade menstrual",
+          "Privação de insumos menstruais",
+        ],
+        comoUsar: "Contextualize na Introdução.",
+      },
+      {
+        termo: "Combate",
+        categoria: "Ação",
+        comoUsar: "Use na tese e na C5.",
+      },
+    ],
+  };
+
+  const aiParsed = parseAiPlanoPayload(aiInput, base.tema);
+  assert.equal(aiParsed.ok, true);
+  if (aiParsed.ok) {
+    assert.deepEqual(aiParsed.value.palavrasChave[0].sinonimos, [
+      "Precariedade menstrual",
+      "Vulnerabilidade na higiene menstrual",
+      "Privação de insumos menstruais",
+    ]);
+    assert.deepEqual(aiParsed.value.palavrasChave[1].sinonimos, []);
+  }
+
+  const legacyClientInput = {
+    ...base,
+    palavrasChave: [
+      {
+        termo: "Pobreza menstrual",
+        categoria: "Causa",
+        sinonimos: [" Precariedade menstrual ", "Falta de acesso higiênico", ""],
+        comoUsar: "Contextualize na Introdução.",
+      },
+      {
+        termo: "Brasil",
+        categoria: "Eixo Temático",
+        comoUsar: "Recorte nacional.",
+      },
+    ],
+  };
+
+  const clientParsed = parseClientPlanoPayload(legacyClientInput);
+  assert.equal(clientParsed.ok, true);
+  if (clientParsed.ok) {
+    assert.deepEqual(clientParsed.value.palavrasChave[0].sinonimos, [
+      "Precariedade menstrual",
+      "Falta de acesso higiênico",
+      "",
+    ]);
+    assert.deepEqual(clientParsed.value.palavrasChave[1].sinonimos, []);
   }
 });

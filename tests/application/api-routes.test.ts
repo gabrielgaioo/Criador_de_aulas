@@ -77,7 +77,7 @@ test("POST /api/explorar retorna 400 para JSON inválido, 413 para payload > 100
         pergunta: "Quais palavras-chave e conceitos devo usar?",
         plano,
         selectedSources: {
-          keywords: ["Hiperconectividade"],
+          keywords: ["Saúde mental"],
           concepts: ["Sociedade do Cansaço"],
         },
       }),
@@ -86,10 +86,10 @@ test("POST /api/explorar retorna 400 para JSON inválido, 413 para payload > 100
     assert.equal(okRes.status, 200);
 
     const reply = (await okRes.json()) as { content: string; citations: string[] };
-    assert.match(reply.content, /Hiperconectividade/);
+    assert.match(reply.content, /Saúde mental/);
     assert.match(reply.content, /Sociedade do Cansaço/);
-    assert.equal(reply.content.includes("Estigma psicossocial"), false);
-    assert.equal(reply.content.includes("Estigma Social"), false);
+    assert.equal(reply.content.includes("Jovens"), false);
+    assert.equal(reply.content.includes("Saúde como Direito Social Integral"), false);
     assert.equal(reply.citations.length > 0, true);
   });
 });

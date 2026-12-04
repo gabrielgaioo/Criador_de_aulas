@@ -53,6 +53,7 @@ export type CanvasView = (typeof CANVAS_VIEWS)[number];
 export interface PalavraChave {
   termo: string;
   categoria: PalavraChaveCategoria;
+  sinonimos: string[];
   comoUsar: string;
 }
 

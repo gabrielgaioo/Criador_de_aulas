@@ -114,8 +114,8 @@ test("RP-03: auditPlanoPedagogico emite ESTRUTURA_INCOMPLETA (error) quando modo
 
   const cases: Array<{ label: string; mutate: (p: EnemPlanoRedacao) => EnemPlanoRedacao }> = [
     {
-      label: "menos de 6 palavras-chave",
-      mutate: (p) => ({ ...p, palavrasChave: p.palavrasChave.slice(0, 5) }),
+      label: "menos de 3 palavras-chave",
+      mutate: (p) => ({ ...p, palavrasChave: p.palavrasChave.slice(0, 2) }),
     },
     {
       label: "menos de 4 conceitos",

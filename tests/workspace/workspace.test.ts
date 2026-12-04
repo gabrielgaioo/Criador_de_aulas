@@ -344,7 +344,7 @@ test("CA-25: UPDATE_PLANO sincroniza selectedKeywords ao adicionar, nomear, reno
       ...ready.plano,
       palavrasChave: [
         ...ready.plano.palavrasChave,
-        { termo: "", categoria: "Eixo Temático", comoUsar: "" },
+        { termo: "", categoria: "Eixo Temático", sinonimos: [], comoUsar: "" },
       ],
     },
   });
@@ -401,7 +401,16 @@ test("CA-25: UPDATE_PLANO sincroniza selectedKeywords ao adicionar, nomear, reno
       ...ready.plano,
       palavrasChave: [
         ...ready.plano.palavrasChave,
-        { termo: "Letramento Digital", categoria: "Ação", comoUsar: "Aplicar na proposta de intervenção." },
+        {
+          termo: "Letramento Digital",
+          categoria: "Ação",
+          sinonimos: [
+            "Fluência digital",
+            "Competência midiática",
+            "Alfabetização tecnológica",
+          ],
+          comoUsar: "Aplicar na proposta de intervenção.",
+        },
       ],
     },
   });
@@ -425,4 +434,36 @@ test("CA-25: UPDATE_PLANO sincroniza selectedKeywords ao adicionar, nomear, reno
     structureViewSrc,
     /\{isEditing\s*&&\s*\(\s*<button\b(?:(?!<\/button>)[\s\S])*?aria-label="Adicionar palavra-chave"/
   );
+});
+
+test("CA-27: buildDemoPlano extrai palavras literais do título com 3 sinônimos e EnemStructureView renderiza e edita Sinônimos", () => {
+  const plano = buildDemoPlano("Desafios para o combate à pobreza menstrual no Brasil");
+  assert.deepEqual(
+    plano.palavrasChave.map((k) => k.termo),
+    ["Desafios", "Combate", "Pobreza menstrual", "Brasil"]
+  );
+  for (const kw of plano.palavrasChave) {
+    assert.equal(kw.sinonimos.length, 3, `${kw.termo} deve ter 3 sinônimos`);
+    assert.equal(
+      kw.sinonimos.every((s) => s.trim().length > 0),
+      true,
+      `Sinônimos de ${kw.termo} devem ser não vazios`
+    );
+  }
+
+  const structureViewSrc = fs.readFileSync(
+    path.join(
+      process.cwd(),
+      "src",
+      "features",
+      "workspace",
+      "components",
+      "EnemStructureView.tsx"
+    ),
+    "utf8"
+  );
+  assert.match(structureViewSrc, /selected\.kw\.sinonimos\s*\?\?\s*\[\]/);
+  assert.match(structureViewSrc, /<FieldLabel[^>]*>Sinônimos<\/FieldLabel>/);
+  assert.match(structureViewSrc, /Sinônimo \$\{synIdx \+ 1\} da palavra-chave/);
+  assert.match(structureViewSrc, /updateSynonym\(/);
 });

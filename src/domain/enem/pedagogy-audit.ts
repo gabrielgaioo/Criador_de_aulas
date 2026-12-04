@@ -218,7 +218,7 @@ function checkScorePromises(plano: EnemPlanoRedacao, warnings: PedagogyWarning[]
         plano.tema,
         plano.eixoTematico,
         plano.recorteTematico,
-        ...plano.palavrasChave.flatMap((k) => [k.termo, k.comoUsar]),
+        ...plano.palavrasChave.flatMap((k) => [k.termo, ...k.sinonimos, k.comoUsar]),
         ...plano.conceitos.flatMap((c) => [c.nome, c.area, c.definicao, c.aplicacaoNoTema]),
       ],
     },
@@ -359,8 +359,8 @@ function checkStructuralCompleteness(
   const { d1, d2, conclusao } = plano.estruturaEnem;
   const gaps: string[] = [];
 
-  if (plano.palavrasChave.length < 6) {
-    gaps.push(`palavrasChave (${plano.palavrasChave.length}/6)`);
+  if (plano.palavrasChave.length < 3) {
+    gaps.push(`palavrasChave (${plano.palavrasChave.length}/3)`);
   }
   if (plano.conceitos.length < 4) {
     gaps.push(`conceitos (${plano.conceitos.length}/4)`);

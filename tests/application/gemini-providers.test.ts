@@ -303,12 +303,12 @@ test("CA-15: gemini-chat-provider filtra palavras-chave e conceitos por selected
   const plano = buildDemoPlano("Saúde mental entre jovens no Brasil");
 
   const partialContext = buildChatContextPayload(plano, {
-    keywords: ["Hiperconectividade"],
+    keywords: ["Saúde mental"],
     concepts: ["Sociedade do Cansaço"],
   });
   assert.deepEqual(
     partialContext.palavrasChave.map((k) => k.termo),
-    ["Hiperconectividade"]
+    ["Saúde mental"]
   );
   assert.deepEqual(
     partialContext.conceitos.map((c) => c.nome),
@@ -328,22 +328,22 @@ test("CA-15: gemini-chat-provider filtra palavras-chave e conceitos por selected
       assert.equal(params.model, "gemini-custom-flash");
       assert.match(params.systemInstruction, /fontesSelecionadasVazias/);
       return JSON.stringify({
-        content: "Use Hiperconectividade no D2 com Sociedade do Cansaço.",
+        content: "Use Saúde mental no D2 com Sociedade do Cansaço.",
         citations: [],
       });
     },
   });
 
   const reply = await chatProvider.answer("Como usar no D2?", plano, {
-    keywords: ["Hiperconectividade"],
+    keywords: ["Saúde mental"],
     concepts: ["Sociedade do Cansaço"],
   });
-  assert.match(sentContents, /Hiperconectividade/);
-  assert.equal(sentContents.includes("Acolhimento interdisciplinar"), false);
+  assert.match(sentContents, /Saúde mental/);
+  assert.equal(sentContents.includes('"termo":"Jovens"'), false);
   assert.match(sentContents, /"conceitos":\[\{"nome":"Sociedade do Cansaço"/);
   assert.equal(sentContents.includes("Acolhimento Escolar e Psicologia Educacional"), false);
   assert.deepEqual(reply, {
-    content: "Use Hiperconectividade no D2 com Sociedade do Cansaço.",
+    content: "Use Saúde mental no D2 com Sociedade do Cansaço.",
     citations: ["Caderno ENEM"],
   });
 
@@ -354,4 +354,23 @@ test("CA-15: gemini-chat-provider filtra palavras-chave e conceitos por selected
   });
   const nullOnError = await errorProvider.answer("Qual a tese?", plano);
   assert.equal(nullOnError, null);
+});
+
+test("CA-18: ENEM_LESSON_RESPONSE_SCHEMA e ENEM_LESSON_SYSTEM_PROMPT exigem palavras literais do título com 3 sinônimos", () => {
+  const palavrasChaveSchema = ENEM_LESSON_RESPONSE_SCHEMA.properties?.palavrasChave;
+  assert.ok(palavrasChaveSchema);
+  assert.equal(palavrasChaveSchema.minItems, "3");
+
+  const itemSchema = palavrasChaveSchema.items;
+  assert.ok(itemSchema);
+  assert.equal(itemSchema.required?.includes("sinonimos"), true);
+
+  const sinonimosSchema = itemSchema.properties?.sinonimos;
+  assert.ok(sinonimosSchema);
+  assert.equal(sinonimosSchema.minItems, "3");
+  assert.equal(sinonimosSchema.maxItems, "3");
+
+  assert.match(ENEM_LESSON_SYSTEM_PROMPT, /palavras ou expressões centrais literais do título/i);
+  assert.match(ENEM_LESSON_SYSTEM_PROMPT, /exatamente 3 sinônimos/i);
+  assert.match(ENEM_LESSON_SYSTEM_PROMPT, /"sinonimos"/);
 });

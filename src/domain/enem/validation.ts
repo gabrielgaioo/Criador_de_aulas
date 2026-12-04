@@ -354,6 +354,14 @@ function parsePalavrasChave(raw: unknown, mode: ParseMode): PalavraChave[] {
     const termo = readParsedString(entry.termo, allowEmpty);
     const comoUsar = readParsedString(entry.comoUsar, allowEmpty);
     if (termo === null || comoUsar === null) continue;
+    const sinonimos =
+      mode === "ai"
+        ? readUniqueStringArray(entry.sinonimos)
+        : Array.isArray(entry.sinonimos)
+          ? entry.sinonimos
+              .filter((s): s is string => typeof s === "string")
+              .map((s) => s.trim())
+          : [];
     items.push({
       termo,
       categoria: parseEnum<PalavraChaveCategoria>(
@@ -361,6 +369,7 @@ function parsePalavrasChave(raw: unknown, mode: ParseMode): PalavraChave[] {
         PALAVRA_CHAVE_CATEGORIAS,
         "Eixo Temático"
       ),
+      sinonimos,
       comoUsar,
     });
   }

@@ -34,43 +34,21 @@ export interface GeminiLessonProviderOptions {
   invoke?: GeminiTextInvoker;
 }
 
-const GEMINI_REQUEST_TIMEOUT_MS = 45_000;
-
 export function createSdkTextInvoker(apiKey: string): GeminiTextInvoker {
   const ai = new GoogleGenAI({ apiKey });
   return async ({ model, systemInstruction, contents, responseSchema, temperature }) => {
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      timeoutId = setTimeout(() => {
-        reject(
-          new Error(
-            `Tempo limite excedido ao consultar a API do Gemini (${GEMINI_REQUEST_TIMEOUT_MS} ms).`
-          )
-        );
-      }, GEMINI_REQUEST_TIMEOUT_MS);
+    const response = await ai.models.generateContent({
+      model,
+      contents,
+      config: {
+        systemInstruction,
+        responseMimeType: "application/json",
+        responseSchema,
+        temperature,
+        maxOutputTokens: 8192,
+      },
     });
-
-    try {
-      const response = await Promise.race([
-        ai.models.generateContent({
-          model,
-          contents,
-          config: {
-            systemInstruction,
-            responseMimeType: "application/json",
-            responseSchema,
-            temperature,
-            maxOutputTokens: 8192,
-          },
-        }),
-        timeoutPromise,
-      ]);
-      return response.text;
-    } finally {
-      if (timeoutId !== undefined) {
-        clearTimeout(timeoutId);
-      }
-    }
+    return response.text;
   };
 }
 
@@ -82,7 +60,7 @@ export function stripJsonFences(rawText: string): string {
     .trim();
 }
 
-function getErrorStatus(err: unknown): number | undefined {
+export function getErrorStatus(err: unknown): number | undefined {
   if (err instanceof ApiError) return err.status;
   if (typeof err === "object" && err !== null && "status" in err) {
     const status = (err as { status?: unknown }).status;

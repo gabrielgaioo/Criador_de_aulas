@@ -3,6 +3,7 @@
 import { FormEvent } from "react";
 import { AlertCircle, ArrowRight, Loader2, Sparkles, Trash2 } from "lucide-react";
 import type { SavedNotebook } from "@/domain/enem/types";
+import { ApiTestButton } from "@/features/workspace/components/ApiTestButton";
 import { ThemeToggle } from "@/features/workspace/components/ThemeToggle";
 
 const TEMAS_EXEMPLO = [
@@ -44,6 +45,7 @@ export function HomeIdleView({
         </div>
         <div className="flex items-center gap-3">
           <span className="text-xs text-[var(--ink-secondary)]">Modelo ENEM</span>
+          <ApiTestButton />
           <ThemeToggle />
         </div>
       </header>

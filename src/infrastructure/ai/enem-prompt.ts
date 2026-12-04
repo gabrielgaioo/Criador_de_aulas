@@ -48,6 +48,9 @@ REGRAS PEDAGÓGICAS INVIOLÁVEIS:
    - É PROIBIDO reduzir D1 e D2 ao par genérico "omissão/lacuna estatal" + "negligência/estigma sociocultural" sem especificidade concreta do tema.
 6. COMPETÊNCIA 5 COMPLETA:
    - Cada proposta de intervenção deve explicitar os 5 elementos concretos e não superficiais: Agente, Ação, Meio/Modo (instrumento concreto), Efeito/Finalidade e Detalhamento específico, além de um "paragrafoModelo" coeso que integre os 5 elementos.
+7. PALAVRAS-CHAVE LITERAIS DO TÍTULO E SINÔNIMOS (C1/C4):
+   - "palavrasChave" DEVE extrair as palavras ou expressões centrais literais do título da proposta (ex.: para "Desafios para o combate à pobreza menstrual no Brasil" -> "Desafios", "Combate", "Pobreza menstrual" ou "Menstrual", "Brasil"), ignorando apenas artigos e preposições isoladas — nunca invente frases temáticas abstratas fora do título.
+   - Cada item de "palavrasChave" DEVE incluir exatamente 3 sinônimos ou expressões equivalentes em norma culta no campo "sinonimos" para o aluno evitar repetição lexical ao longo da redação.
 
 PADRÃO DE QUALIDADE — CONTRASTE RUIM vs. BOM:
 - RUIM (genérico): d1.titulo = "Omissão estatal"; d2.titulo = "Negligência sociocultural"; repertórios = "Bauman" + "CF/88" + "Utopia"; comoConectar = "Mostra a fragilidade das instituições atuais."
@@ -190,16 +193,28 @@ export const ENEM_LESSON_RESPONSE_SCHEMA: Schema = {
     },
     palavrasChave: {
       type: Type.ARRAY,
-      minItems: "6",
+      minItems: "3",
       items: {
         type: Type.OBJECT,
         properties: {
-          termo: { type: Type.STRING },
+          termo: {
+            type: Type.STRING,
+            description:
+              "Palavra ou expressão central extraída literalmente do título da proposta (sem inventar termos fora do título).",
+          },
           categoria: { type: Type.STRING, enum: [...PALAVRA_CHAVE_CATEGORIAS] },
+          sinonimos: {
+            type: Type.ARRAY,
+            minItems: "3",
+            maxItems: "3",
+            items: { type: Type.STRING },
+            description:
+              "Exatamente 3 sinônimos ou expressões equivalentes em norma culta para substituir a palavra do título sem repetição.",
+          },
           comoUsar: { type: Type.STRING },
         },
-        required: ["termo", "categoria", "comoUsar"],
-        propertyOrdering: ["termo", "categoria", "comoUsar"],
+        required: ["termo", "categoria", "sinonimos", "comoUsar"],
+        propertyOrdering: ["termo", "categoria", "sinonimos", "comoUsar"],
       },
     },
     conceitos: {
@@ -320,7 +335,7 @@ export function buildLessonUserPrompt(tema: string): string {
 Tema: "${tema}"
 
 Checklist obrigatório de entrega:
-- Pelo menos 6 palavras-chave cobrindo as 4 categorias ("Eixo Temático", "Causa", "Consequência", "Ação").
+- Mínimo de 3 palavras-chave extraídas literalmente das palavras ou expressões centrais do título da proposta (ignorando apenas artigos e preposições isoladas), cobrindo categorias pertinentes ("Eixo Temático", "Causa", "Consequência", "Ação"), com exatamente 3 sinônimos ou expressões equivalentes em norma culta no campo "sinonimos" para cada item.
 - Pelo menos 4 conceitos aprofundados ligados ao tema.
 - Introdução com contextualização, problema central, tese que antecipa D1 e D2, e 1 repertório de abertura específico do tema.
 - D1 e D2 distintos e temáticos (proibido par genérico "omissão estatal + negligência sociocultural"), cada um com pelo menos 2 argumentos e 2 repertórios.
@@ -342,6 +357,8 @@ Corrija cirurgicamente os itens abaixo mantendo a riqueza estrutural e retornand
 
 Problemas detectados:
 ${errorLines}
+
+Lembrete obrigatório de palavras-chave: "palavrasChave" deve extrair apenas palavras ou expressões centrais literais do título "${tema}" (ignorando artigos e preposições isoladas), com exatamente 3 sinônimos em norma culta no campo "sinonimos" para cada item.
 
 JSON anterior para revisar e corrigir:
 ${previousJson}`;

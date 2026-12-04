@@ -364,6 +364,9 @@ function PalavrasChaveBlock({ plano, isEditing, onChangePlano }: BlockProps) {
   const selected = visible.find((e) => e.idx === selectedIdx) ?? visible[0];
   const position = selected ? visible.indexOf(selected) : -1;
 
+  const selectedSynonyms = selected ? (selected.kw.sinonimos ?? []) : [];
+  const visibleSynonyms = selectedSynonyms.filter((s) => s.trim().length > 0);
+
   useEffect(() => {
     if (!shouldFocusTermoRef.current) return;
     if (isEditing) {
@@ -381,12 +384,22 @@ function PalavrasChaveBlock({ plano, isEditing, onChangePlano }: BlockProps) {
     });
   };
 
+  const updateSynonym = (idx: number, synIdx: number, value: string) => {
+    const current = plano.palavrasChave[idx];
+    if (!current) return;
+    const base = current.sinonimos ?? [];
+    const next = [0, 1, 2].map((i) => (i === synIdx ? value : (base[i] ?? "")));
+    updateKeyword(idx, {
+      sinonimos: next.every((s) => s.trim() === "") ? [] : next,
+    });
+  };
+
   const addKeyword = () => {
     const categoria: PalavraChaveCategoria = filter === "Todas" ? "Eixo Temático" : filter;
     const nextIdx = plano.palavrasChave.length;
     onChangePlano({
       ...plano,
-      palavrasChave: [...plano.palavrasChave, { termo: "", categoria, comoUsar: "" }],
+      palavrasChave: [...plano.palavrasChave, { termo: "", categoria, sinonimos: [], comoUsar: "" }],
     });
     setSelectedIdx(nextIdx);
     shouldFocusTermoRef.current = true;
@@ -573,6 +586,21 @@ function PalavrasChaveBlock({ plano, isEditing, onChangePlano }: BlockProps) {
                     ))}
                   </select>
                 </div>
+                <div className="space-y-1.5 pt-1">
+                  <FieldLabel>Sinônimos</FieldLabel>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {[0, 1, 2].map((synIdx) => (
+                      <EditableInput
+                        key={synIdx}
+                        ariaLabel={`Sinônimo ${synIdx + 1} da palavra-chave ${selected.idx + 1}`}
+                        placeholder={`Sinônimo ${synIdx + 1}`}
+                        value={selectedSynonyms[synIdx] ?? ""}
+                        onChange={(value) => updateSynonym(selected.idx, synIdx, value)}
+                        className="px-3 py-2 text-sm"
+                      />
+                    ))}
+                  </div>
+                </div>
                 <EditableText
                   ariaLabel={`Como usar a palavra-chave ${selected.idx + 1}`}
                   placeholder="Como usar esta palavra-chave na redação (opcional)..."
@@ -587,6 +615,21 @@ function PalavrasChaveBlock({ plano, isEditing, onChangePlano }: BlockProps) {
                 <h4 className="mt-2 text-xl font-semibold tracking-tight text-[var(--ink-primary)] sm:text-2xl">
                   {selected.kw.termo.trim() ? selected.kw.termo : "Sem termo"}
                 </h4>
+                {visibleSynonyms.length > 0 && (
+                  <div className="mt-4">
+                    <FieldLabel className="text-[var(--ink-secondary)]">Sinônimos</FieldLabel>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {visibleSynonyms.map((sinonimo, synIdx) => (
+                        <span
+                          key={synIdx}
+                          className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--surface-card)] px-3 py-1 text-sm font-medium text-[var(--ink-primary)]"
+                        >
+                          {sinonimo}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {selected.kw.comoUsar.trim() && (
                   <>
                     <FieldLabel className="mt-4 text-[var(--ink-secondary)]">Como usar</FieldLabel>

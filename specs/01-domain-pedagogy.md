@@ -11,6 +11,7 @@ Verificador: `qa-spec` (`tests/domain/`)
 | Tipo / Constante | Definição resumida |
 | :--- | :--- |
 | `EnemPlanoRedacao` | `{ tema, eixoTematico, recorteTematico, palavrasChave, conceitos, mapaMental, estruturaEnem, modoDemo }` (sem campo `imagens`) |
+| `PalavraChave` | `{ termo, categoria, comoUsar, sinonimos }` (`sinonimos: string[]` com 3 equivalentes em norma culta para evitar repetição lexical) |
 | `estruturaEnem` | `{ introducao, d1, d2, conclusao }` |
 | `propostasIntervencao[]` | `{ titulo, agente, acao, meioModo, efeitoFinalidade, detalhamento, paragrafoModelo }` |
 | `ParseResult<T>` | `{ ok: true; value: T } \| { ok: false; error: string }` |
@@ -34,7 +35,7 @@ O sistema não pode inventar dados estatísticos, porcentagens, leis, citações
 
 ### RP-03 — Completude estrutural do plano ENEM
 Um `EnemPlanoRedacao` completo para aula deve garantir:
-- `palavrasChave`: mínimo **6** itens (recomendado cobrir as 4 categorias: `Eixo Temático`, `Causa`, `Consequência`, `Ação`).
+- `palavrasChave`: mínimo **3** itens extraídos literalmente das palavras/expressões nucleares do título da proposta, cada um com **3** `sinonimos` equivalentes em norma culta (cobrindo as categorias `Eixo Temático`, `Causa`, `Consequência`, `Ação`).
 - `conceitos`: mínimo **4** conceitos com `nome`, `area`, `definicao` e `aplicacaoNoTema`.
 - `introducao`: `contextualizacao`, `problemaCentral`, `teseSugerida` e `repertorioAbertura`.
 - `d1` e `d2`: `titulo`, `ideiaCentral`, mínimo **2** `argumentos` (`titulo`, `causa`, `consequencia`, `desenvolvimentoSugerido`) e mínimo **2** `repertorios` em cada bloco.
@@ -91,7 +92,7 @@ export interface PedagogyAuditResult {
 ```
 - **Erros (`severity: "error"`, reprovam `passed`):**
   - `PROMESSA_DE_NOTA` (viola RP-01; único erro crítico que bloqueia entrega pós-retry)
-  - `ESTRUTURA_INCOMPLETA` (quando `modoDemo === false` e qualquer mínimo de RP-03 não é atendido: `>= 6` palavras-chave, `>= 4` conceitos, `>= 2` argumentos/repertórios em D1/D2, `>= 2` propostas na Conclusão)
+  - `ESTRUTURA_INCOMPLETA` (quando `modoDemo === false` e qualquer mínimo de RP-03 não é atendido: `>= 3` palavras-chave, `>= 4` conceitos, `>= 2` argumentos/repertórios em D1/D2, `>= 2` propostas na Conclusão)
   - `EXCESSO_REPERTORIO_CORINGA` (quando `modoDemo === false` e há `> 1` repertório da lista monitorada, ou `1` coringa cujo `comoConectar` não referencia termos relevantes do `tema`/`recorteTematico`)
   - `D1_D2_GENERICOS_OU_REPETIDOS` (`d1.titulo` equivalente a `d2.titulo` após remoção de prefixos numéricos/D1/D2, `causa === consequencia` em qualquer argumento, ou padrão genérico `lacuna/omissão estatal` + `estigma/negligência sociocultural` sem termos do tema quando `modoDemo === false`)
 - **Alertas (`severity: "warning"`, não bloqueiam `passed`, orientam revisão/refinamento):**
